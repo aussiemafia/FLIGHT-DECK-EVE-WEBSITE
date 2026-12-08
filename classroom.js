@@ -100,6 +100,15 @@
     visitor.yaw=Math.atan2(g.x-visitor.x,visitor.z-g.z);visitor.pitch=Math.atan2(-g.y-standingEye(),dist);
     filmButtons.replaceChildren();button(filmButtons,s.route==='estimate'?'Specimen film':'Room film',showFilm);button(filmButtons,'Watch tutorial',academy);
     button(filmButtons,'Guide',()=>speak(s.route,s.route==='estimate'?1:Math.min(index,roomCourses[s.route].length-1)));
+    if(document.fullscreenEnabled){
+      const expand=button(filmButtons,'Full screen',async()=>{
+        try{
+          if(document.fullscreenElement===board)await document.exitFullscreen();
+          else await board.requestFullscreen();
+        }catch{expand.textContent='Full screen unavailable'}
+      });
+      board.onfullscreenchange=()=>{expand.textContent=document.fullscreenElement===board?'Return to deck':'Full screen'};
+    }
     if(s.route==='estimate'){find('h2').textContent='Ore specimens';body.replaceChildren();nav.replaceChildren();
       specimens.then(data=>{if(room!==s)return;ores=data;if(!ores.length){para(body,'Specimens could not load. The Academy film is available.');return}drawOre()});}
     else drawCourse();
