@@ -10,7 +10,7 @@ export async function loadAlcove(path='assets/interior/projector-alcove.glb'){
     const count=a.type==='VEC3'?3:1;
     const Format={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType];
     const array=new Format(bytes,off,a.count*count);
-    return a.componentType===5126?new T.Float32BufferAttribute(array,count):new T.Uint16BufferAttribute(array,count);
+    return new T.BufferAttribute(array,count);
   }
   const group=new T.Group();
   for(const p of model.meshes[0].primitives){

@@ -145,7 +145,8 @@ function passageOpen(d,x,z){
   const dx=x-d.x,dz=z-d.z;
   return Math.abs(-dx*d.uz+dz*d.ux)>38||Math.abs(dx*d.ux+dz*d.uz)+24<(d.aperture*d.aperture*(3-2*d.aperture))*211;
 }
-face('floor',width,length,0,0,0,0,90);
+// Meet the garden floor edge-to-edge at its south threshold.
+face('floor',width,7900,0,0,-50,0,90);
 // One authored module continues from the entry lounge to the garden and outer districts.
 function glazedAtrium(width,depth,z,spring,crown,bays){
   const n=Math.max(1,Math.ceil(depth/1900)),span=depth/n;
@@ -219,9 +220,11 @@ function turnChairs(){
     if(c.room&&!c.room.visible)continue;
     const a=Math.atan2(visitor.x-c.x,visitor.z-c.z);
     const idx=(Math.round((a+c.facing)*8/Math.PI)%16+16)%16;
+    c.node.geometry.ry=a;
+    if(window.hdStation)continue;
     c.node.style.transform='translate3d('+c.x+'px,-67px,'+c.z+'px) rotateY('+a+'rad)';
     c.node.style.backgroundPosition=(idx%8)*100/7+'% '+Math.floor(idx/8)*100+'%';
-    c.node.geometry.ry=a;c.node.style.visibility=c===seated?'hidden':'';
+    c.node.style.visibility=c===seated?'hidden':'';
   }
 }
 let vistaNumber=0;
@@ -392,7 +395,7 @@ for(const [i,room] of rooms.entries()){
     room.portalX=side*(boundary+555);
     const portal=face('training-gate',310,280,room.portalX,-140,z,angle);
     const label=textFace('portal-name',283,31,room.portalX,-297,z,angle,'Walk through · '+(i===0?'Scout training':'Fleet training'));
-    const selector=room.selector=textFace('console',312,68,side*(roomEnd-455),-125,z,angle,'');
+    const selector=room.selector=textFace('console',312,68,side*(roomEnd-105),-38,z,angle,'');
     interactive.set(selector,{name:'Cycle simulation',room,action:()=>{room.program=(room.program+1)%simulations.length;renderSimulation(room)}});
     for(const surface of [room.projection]){
       interactive.set(surface,{name:room.name+' · Screen media',media:true,room,action:()=>window.stationMediaMenu?.(surface,room)});
@@ -401,7 +404,7 @@ for(const [i,room] of rooms.entries()){
 
   }else{
     exhibit(room,660,284,side*(roomEnd-118),-247,z,angle);
-    const console=textFace('console',255,72,side*(roomEnd-670),-126,z+182,angle,room.name);
+    const console=textFace('console',255,72,side*(roomEnd-115),-80,z+275,angle,room.name);
     interactive.set(console,room);
   }
   installAlcove(room.projection||room.screen);
@@ -445,7 +448,7 @@ function refreshRoom(){
 }
 function resetAt(station){
   rise();visitor.look=0;window.stationCity?.reset();
-  if(station.garden){Object.assign(visitor,{x:0,z:3550,yaw:Math.PI,pitch:.04})}
+  if(station.garden){Object.assign(visitor,{x:0,z:gardenStart+430,yaw:Math.PI,pitch:.04})}
   else if(station.side){
     Object.assign(visitor,{x:station.side*(boundary+380),z:station.z,yaw:station.side*Math.PI/2,pitch:0});
   } else {
@@ -517,7 +520,8 @@ function cullCompatibilityScene(){
   for(const el of hall.children){
     const g=el.geometry;if(!g)continue;
     const dx=g.x-x,dz=g.z-z,r=Math.hypot(g.w,g.h)*.5+320;
-    const off=Math.hypot(dx,dz)>6800+r||dx*sn-dz*cs < -r;
+    const shell=el.matches('.floor,.city-floor,.chamber-floor,.wall,.bay-shell,.city-wall,.promenade-shell,.pressure-glass');
+    const off=shell?Math.hypot(dx,dz)>9500+r:Math.hypot(dx,dz)>6800+r||dx*sn-dz*cs < -r;
     if(el.deckCulled!==off){el.deckCulled=off;el.classList.toggle('outside-view',off)}
   }
 }

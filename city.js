@@ -77,7 +77,7 @@
     const z=mids(i),width=widthAt(i),[name,,tone,route,lesson]=district(i);
     const tall=width>2200?830:625, slab=z-bay/2;
     const room=classrooms.has(i)?{...roomSpecs(i),name,route}:null;
-    face('city-floor',width*2,bay+2,0,0,z,0,90);
+    face('city-floor',width*2,bay,0,0,z,0,90);
     for(const side of [-1,1]){
       const angle=-side*90;
       const wall=(span,centre)=>glazedWall(span,595,side*width,centre,angle,Math.min(1020,span*.64),320,-310);
@@ -109,7 +109,7 @@
     }
     glazedAtrium(width*2,bay,z,595,tall,3);
     if(i%5===0||i===count-1){
-      const sign=label('city-direction',1100,120,0,-tall*.52,z,180,name);
+      const sign=textFace('city-direction',680,80,width-46,-520,z,-90,name);
       sign.style.setProperty('--tone',tone);
     }
     if(i>0&&widthAt(i-1)!==width){
@@ -125,7 +125,7 @@
         face('balustrade',span,96,0,-deckHeight-48,z+edge*235);
         face('balcony-edge',span,40,0,-deckHeight+20,z+edge*235);
       }
-      label('city-direction',560,76,0,-deckHeight-189,z-207,0,'Observation walk');
+      textFace('city-direction',410,33,0,-deckHeight+20,z-260,180,'Observation walk');
     }
     if(i%5===4)drawHearth(-width*.47,z);
     if(i===count-1){
