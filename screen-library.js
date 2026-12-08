@@ -32,6 +32,14 @@
     target=screen||window.theatreScreen;subject=station||currentRoom;keys.clear();query.value='';update();
     byId('media-title').textContent=(station?.name||'Screening theatre')+' · Media';
     byId('media-lesson').hidden=!subject?.route||!roomCourses[subject.route];
+    const original=byId('media-original');
+    const displayed=target.querySelector('.in-glass-player video:not([hidden])');
+    const preview=target.querySelector(':scope > video');
+    const image=target.querySelector(':scope > img');
+    const source=displayed?.currentSrc || preview?.currentSrc || preview?.dataset.src || image?.currentSrc;
+    original.hidden=!source;
+    if(source)original.href=source;
+    else original.removeAttribute('href');
     if(!popup.open)popup.showModal();query.focus();
   }
   byId('media-lesson').onclick=()=>{popup.close();if(subject)window.startStationLesson(subject)};

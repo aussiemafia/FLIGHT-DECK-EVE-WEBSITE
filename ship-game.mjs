@@ -80,7 +80,7 @@ async function launch(){
     g.font='600 '+size+'px Oxanium, sans-serif';while(g.measureText(words).width>c.width-inset*2&&size>12){size-=1;g.font='600 '+size+'px Oxanium, sans-serif'}
     g.fillStyle='#f2dfb9';g.textBaseline='middle';g.textAlign=strong?'left':'center';g.fillText(words,strong?inset:c.width/2,strong?c.height*.20:c.height*.50);
     if(strong){const body=el.querySelector('p')?.textContent||'';g.textAlign='left';g.font=Math.min(42,c.height*.115)+'px system-ui';g.fillStyle='#dee9e7';let line='',y=c.height*.43;for(const word of body.split(' ')){if(g.measureText(line+' '+word).width>c.width-2*inset){g.fillText(line,inset,y);y+=c.height*.145;line=''}line+=word+' '}g.fillText(line,inset,y)}
-    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;
+    const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=render.capabilities.getMaxAnisotropy();return t;
   }
   const chairBytes=await fetch('assets/engine/lounge.mesh').then(r=>{if(!r.ok)throw Error('Seat mesh');return r.arrayBuffer()});
   const chairGeometry=(()=>{const dv=new DataView(chairBytes),nv=dv.getUint32(0,true),ng=dv.getUint32(4,true),p=new Float32Array(nv*3);let o=8;
@@ -453,8 +453,8 @@ async function launch(){
     if(!active||document.hidden)return;
     if(now-lastSync>350){syncFaces();updateForest();videoFrame();lastSync=now}
     if(now-lastCrew>32){crew();lastCrew=now}
-    const f=parseFloat(view.style.perspective),size=innerWidth+'x'+innerHeight;
-    if(size!==lastSize){render.setPixelRatio(Math.min(devicePixelRatio||1,Math.sqrt(1700000/(innerWidth*innerHeight))));render.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;lastSize=size;lastFocal=0}
+    const f=parseFloat(view.style.perspective),size=innerWidth+'x'+innerHeight+'@'+devicePixelRatio;
+    if(size!==lastSize){render.setPixelRatio(Math.min(devicePixelRatio||1,2,Math.sqrt(8294400/(innerWidth*innerHeight))));render.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;lastSize=size;lastFocal=0}
     if(f!==lastFocal){lastFocal=f;cam.fov=2*Math.atan(innerHeight/(2*f))*180/Math.PI;cam.updateProjectionMatrix();lastSize=size}
     const {x,z,yaw,pitch}=visitor;cam.position.set(x,standingEye(),z);cam.rotation.order='YXZ';cam.rotation.set(pitch,-yaw,0,'YXZ');
     firmament.position.copy(cam.position);sun.position.set(x-1700,2700,z-1300);sun.target.position.set(x,0,z);cool.position.set(x+1100,800,z+850);cool.target.position.set(x,0,z);
