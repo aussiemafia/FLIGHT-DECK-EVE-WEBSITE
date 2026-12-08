@@ -204,10 +204,10 @@ function rise(){
   visitor.x=seated.entry.x;visitor.z=seated.entry.z;seated=null;
   byId('rise').hidden=true;window.seatLearning?.stop();draw();
 }
-function addSeat(x,z,facing,room=null,base=0,auditorium=false){
+function addSeat(x,z,facing,room=null,base=0,auditorium=false,sofa=null){
   const chair=face('flight-seat',123,161,x,-67-base,z);
   const hue=room?[-5,22,-28,16,40,-14,26,6][rooms.indexOf(room)]||0:0;chair.style.setProperty('--upholstery-hue',hue+'deg');
-  const seat={node:chair,x,z,facing,room,base,auditorium,id:'s'+Math.round(x)+'z'+Math.round(z)};
+  const seat={node:chair,x,z,facing,room,base,auditorium,sofa,id:'s'+Math.round(x)+'z'+Math.round(z)};
   chairs.push(seat);
   interactive.set(chair,{room,seatId:seat.id,name:'Sit in observation chair',action:()=>{
     if(seated||Math.hypot(visitor.x-x,visitor.z-z)>640||window.flightCrew?.occupied(seat.id))return;
@@ -266,7 +266,7 @@ for(const side of [-1,1]){
     // Fan the lounge seats toward the same vista; keep the centreline open to traffic.
     for(const spread of [-1,0,1]){
       const seatX=side*(spread?805:738),seatZ=z+spread*205;
-      addSeat(seatX,seatZ,Math.atan2(side*boundary-seatX,seatZ-z));
+      addSeat(seatX,seatZ,Math.atan2(side*boundary-seatX,seatZ-z),null,0,false,spread===0?(z<0?'charcoal':'cream'):null);
     }
   }
   const sideRooms=rooms.filter(r=>r.side===side).sort((a,b)=>a.z-b.z);
@@ -300,7 +300,8 @@ for(const side of [-1,1]){
   }
   face('pool',390,850,side*585,-3,4710,0,90);
   for(const z of [4335,5060])tree(side*650,z);
-  for(const z of [4560,4710,4860])addSeat(side*286,z,side*Math.PI/2);
+  for(const z of [4440,4920])addSeat(side*370,z,side*Math.PI/2,null,0,false,'cream');
+  addSeat(side*286,4710,side*Math.PI/2);
   strip(6,1540,side*208,4710,'#ffd292');
   face('bay-shell',gardenWidth-210,600,side*(gardenWidth+210)/2,-300,gardenEnd,180);
 }
@@ -318,7 +319,7 @@ for(const side of [-1,1]){
   face('balustrade',1550,102,1675,-51,4730+side*620,side>0?180:0);
   face('pool',590,210,1720,-4,4730+side*365,0,90);
   tree(1430,4730+side*370);tree(2140,4730+side*415);
-  addSeat(1870,4730+side*170,side>0?0:Math.PI);
+  addSeat(1870,4730+side*292,side>0?0:Math.PI,null,0,false,'cream');
 }
 face('balustrade',1240,102,2450,-51,4730,-90);
 strip(6,1210,2310,4730,'#bce8df');

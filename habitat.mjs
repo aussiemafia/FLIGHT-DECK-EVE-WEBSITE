@@ -57,7 +57,11 @@ export function installHabitat(scene) {
       const {place,beam,fern,finish}=bay(),za=z0+(z1-z0)*i/count,zb=z0+(z1-z0)*(i+1)/count;
       for(let j=0;j<n;j++){
         const a=p(j,za),b=p(j+1,za),c=p(j,zb),d=p(j+1,zb);
-        beam(a,b,21,37,white);
+        beam(a,b,36,60,white);
+        if(j<3||j>12){
+          const inner=p(j,za-31),innerEnd=p(j+1,za-31);
+          inner.y-=11;innerEnd.y-=11;beam(inner,innerEnd,6,5,amber);
+        }
         if(i===count-1)beam(c,d,21,37,white);
         beam(a,c,7,7,steel);
         if((i+j)%2)beam(a,d,5,5,white);else beam(b,c,5,5,white);
@@ -92,15 +96,27 @@ export function installHabitat(scene) {
     place(drum,amber,tableX,51,z,17,3,17);
     finish();
   }
+  // Diffuse contact shadows hold the seating and planting to the deck without a shadow-map pass.
+  const stamp=document.createElement('canvas');stamp.width=stamp.height=96;
+  const ctx=stamp.getContext('2d'),fade=ctx.createRadialGradient(48,48,3,48,48,47);
+  fade.addColorStop(0,'rgba(26,31,37,.58)');fade.addColorStop(.48,'rgba(26,31,37,.33)');fade.addColorStop(1,'rgba(26,31,37,0)');
+  ctx.fillStyle=fade;ctx.fillRect(0,0,96,96);
+  const shade=new T.MeshBasicMaterial({map:new T.CanvasTexture(stamp),transparent:true,depthWrite:false});
+  const patches=[];
+  for(const side of [-1,1]){
+    for(const z of [-3150,-120,1390,3160]){
+      patches.push([side*1080,z,520,820],[side*738,z,275,285],[side*805,z-205,182,172],[side*805,z+205,182,172]);
+    }
+    for(const z of [4440,4920])patches.push([side*370,z,185,325]);
+    patches.push([1870,4730+side*292,330,190]);
+  }
+  const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),shade,patches.length);
+  patches.forEach(([x,z,w,d],i)=>{obj.position.set(x,1.9,z);obj.rotation.set(-Math.PI/2,0,0);obj.scale.set(w,d,1);obj.updateMatrix();shadows.setMatrixAt(i,obj.matrix)});
+  scene.add(shadows);
   // Window lounge with upholstered banquettes, an illuminated sill and a low table.
   for(const side of [-1,1]){
     const {place,finish}=bay(),x=1870,z=4730+side*292;
-    place(box,steel,x,13,z,340,22,90);
-    for(let i=-1;i<=1;i++){
-      place(box,upholstery,x+i*109,35,z,106,29,83);
-      place(box,upholstery,x+i*109,65,z+side*37,106,66,18);
-    }
-    place(box,amber,x,23,z-side*45,314,3,3);
+
     place(drum,steel,x,20,4730+side*74,88,39,73);
     place(drum,white,x,41,4730+side*74,124,8,96);finish();
   }
@@ -119,24 +135,3 @@ export function installHabitat(scene) {
   finish();
 }
 
-// One draw per distant chair or auditorium seat, with upholstery, armrests and pedestal.
-export function seatShell(cloth){
-  const unit=new T.BoxGeometry(1,1,1),pos=[],norm=[],colors=[];
-  function part(x,y,z,w,h,d,color,lean=0){
-    const tint=new T.Color(color),p=unit.attributes.position,n=unit.attributes.normal;
-    for(const i of unit.index.array){
-      const yy=p.getY(i)*h,zz=p.getZ(i)*d;
-      pos.push(x+p.getX(i)*w,y+yy*Math.cos(lean)-zz*Math.sin(lean),z+zz*Math.cos(lean)+yy*Math.sin(lean));
-      norm.push(n.getX(i),n.getY(i)*Math.cos(lean)-n.getZ(i)*Math.sin(lean),n.getZ(i)*Math.cos(lean)+n.getY(i)*Math.sin(lean));
-      colors.push(tint.r,tint.g,tint.b);
-    }
-  }
-  part(0,7,0,57,12,57,0x394246);part(0,24,0,26,26,28,0x59656b);
-  part(0,44,0,79,20,74,cloth);part(0,82,32,79,65,16,cloth,.10);
-  for(const x of [-43,43])part(x,57,0,10,24,66,0x3b474e);
-  const shape=new T.BufferGeometry();
-  shape.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  shape.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
-  shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  return shape;
-}

@@ -7,7 +7,7 @@
       for(const [lo,hi] of [[top,-5250],[-4830,back]])face('city-wall',hi-lo,480,1170,-240,(lo+hi)/2,-90);
       face('city-wall',420,160,1170,-400,-5040,-90);
     }else glazedWall(back-top,480,side*1170,(top+back)/2,-side*90,1330,305,-268);
-    for(const z of [-4560,-5430])addSeat(side*718,z,side*.64);
+    for(const z of [-4560,-5430])addSeat(side*718,z,side*.64,null,0,false,'charcoal');
     strip(7,back-top,side*500,(top+back)/2,'#d5ae70');
   }
   glazedAtrium(2340,back-top,(top+back)/2,480,545,3);

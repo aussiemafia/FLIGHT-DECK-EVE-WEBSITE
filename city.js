@@ -24,7 +24,7 @@
     face('hearth-flame',271,112,cx,-65,z);
     for(const side of [-1,1])face('hearth-rail',332,12,cx,-17,z+side*65);
     for(const s of [-1,1])face('hearth-glass',340,90,cx,-57,z+s*57);
-    for(const off of [-225,225])addSeat(cx+off,z+72,off<0?Math.PI/2:-Math.PI/2);
+    for(const off of [-225,225])addSeat(cx+off,z+72,off<0?Math.PI/2:-Math.PI/2,null,0,false,'charcoal');
   }
   function makeLift(i,side,width){
     const z=mids(i),x=side*(width-460);
@@ -104,7 +104,7 @@
       if(i%3===1){
         face('pool',330,1100,side*width*.57,-4,z,0,90);tree(side*width*.57,z-155);
         trees.at(-1).scale=width>2200?3.05:2.03;
-        addSeat(side*(width*.57-220),z-125,side*Math.PI/2);addSeat(side*(width*.57-220),z+20,side*Math.PI/2);
+        addSeat(side*(width*.57-220),z-210,side*Math.PI/2,null,0,false,'cream');addSeat(side*(width*.57-220),z+20,side*Math.PI/2);
       }
     }
     glazedAtrium(width*2,bay,z,595,tall,3);
