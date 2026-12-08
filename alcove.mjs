@@ -10,7 +10,9 @@ export async function loadAlcove(path='assets/interior/projector-alcove.glb'){
     const count=a.type==='VEC3'?3:1;
     const Format={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType];
     const array=new Format(bytes,off,a.count*count);
-    return new T.BufferAttribute(array,count);
+    if(a.componentType===5126)return new T.Float32BufferAttribute(array,count);
+    // BufferGeometry chooses its index width from the largest vertex index.
+    return Array.from(array);
   }
   const group=new T.Group();
   for(const p of model.meshes[0].primitives){

@@ -1,4 +1,4 @@
-import {loadAlcove} from './alcove.mjs?v=walk37';
+import {loadAlcove} from './alcove.mjs?v=walk39';
 import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=deck-polish-28';
 import {hearthFire} from './hearth-shader.mjs';
 import * as T from './assets/engine/three.mjs';
@@ -332,11 +332,12 @@ async function launch(){
         const finish=mapRepeat(materials.hull,'assets/bulkhead-2k.webp',w,h,860);
         if(k.contains('bay-shell')||k.contains('city-wall')||k.contains('wall')){
           const detail=sculptedHull(w,h,suiteShell[el.dataset.suite]);
-          o=new T.LOD();
-          o.addLevel(detail,0);
+          o=new T.Group();
           const slab=new T.Mesh(new T.BoxGeometry(w,h,17),detail.material[0]);
           slab.position.z=-8.5;
-          o.addLevel(slab,2100,.12);
+          o.add(detail,slab);
+          o.userData.wallDetail=detail;
+          o.userData.wallSlab=slab;
         }else if(k.contains('chamber-lid')){
           const geo=new T.PlaneGeometry(w,h,36,1),vertices=geo.attributes.position;
           for(let j=0;j<vertices.count;j++)vertices.setZ(j,Math.min(w*.12,144)*Math.cos(Math.PI*vertices.getX(j)/w));
@@ -467,6 +468,11 @@ async function launch(){
     if(now-lastSync>180){
       syncFaces();updateForest();videoFrame();
       for(const [el,o] of models){
+        if(o.userData.wallDetail){
+          const g=el.geometry, near=Math.hypot(visitor.x-g.x,visitor.z-g.z)<2100;
+          o.userData.wallDetail.visible=near;
+          o.userData.wallSlab.visible=!near;
+        }
         o.visible=(!el.hidden||isStructure(el))&&inRange(el,visitor.x,visitor.z);
       }
       lastSync=now;
