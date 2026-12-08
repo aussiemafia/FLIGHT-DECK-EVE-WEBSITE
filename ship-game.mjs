@@ -1,4 +1,4 @@
-import {installHabitat} from './habitat.mjs?v=lounges41';
+import {installHabitat} from './habitat.mjs?v=finishes42';
 import {buildSeat} from './upholstery.mjs?v=lounges41';
 import {loadAlcove} from './alcove.mjs?v=walk39';
 import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=deck-polish-28';

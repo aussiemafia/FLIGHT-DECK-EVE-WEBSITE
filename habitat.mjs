@@ -81,6 +81,24 @@ export function installHabitat(scene) {
     }
     const roof=new T.BufferGeometry();roof.setAttribute('position',new T.Float32BufferAttribute(skin,3));scene.add(new T.Mesh(roof,glass));
   }
+  // Fit individual satin deck plates along the unobstructed centre aisle.
+  const plate=document.createElement('canvas');plate.width=plate.height=768;
+  const paint=plate.getContext('2d');
+  const steelTone=paint.createLinearGradient(0,0,768,768);
+  steelTone.addColorStop(0,'#d4d8d6');steelTone.addColorStop(.42,'#ecede6');steelTone.addColorStop(1,'#bfc8c8');
+  paint.fillStyle=steelTone;paint.fillRect(0,0,768,768);
+  for(let i=0;i<4500;i++){paint.fillStyle=random()>.5?'rgba(255,255,255,.09)':'rgba(47,61,69,.04)';paint.fillRect(random()*768,random()*768,3+random()*55,.7)}
+  function seam(points){
+    paint.beginPath();points.forEach(([x,y],i)=>i?paint.lineTo(x,y):paint.moveTo(x,y));
+    paint.strokeStyle='#849399';paint.lineWidth=3;paint.stroke();
+    paint.translate(0,2);paint.strokeStyle='#f4f4ed';paint.lineWidth=1;paint.stroke();paint.translate(0,-2);
+  }
+  seam([[0,2],[768,2]]);seam([[23,0],[23,340],[48,365],[48,768]]);
+  seam([[745,0],[745,340],[720,365],[720,768]]);seam([[384,0],[384,768]]);
+  for(const x of [36,731])for(const y of [36,370,732]){paint.fillStyle='#899798';paint.fillRect(x,y,3,11)}
+  const panelMap=new T.CanvasTexture(plate);panelMap.colorSpace=T.SRGBColorSpace;panelMap.wrapT=T.RepeatWrapping;panelMap.repeat.set(1,12);
+  const aisle=new T.Mesh(new T.PlaneGeometry(1300,7800),new T.MeshStandardMaterial({map:panelMap,roughness:.52,metalness:.16,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  aisle.rotation.x=-Math.PI/2;aisle.position.y=.6;scene.add(aisle);
   vault(1360,-3900,3900,500,570,10);
   vault(900,3900,5550,480,395,3);
   for(const side of [-1,1])for(const z of [-3150,-120,1390,3160]){
@@ -120,6 +138,19 @@ export function installHabitat(scene) {
     place(drum,steel,x,20,4730+side*74,88,39,73);
     place(drum,white,x,41,4730+side*74,124,8,96);finish();
   }
+  // Warm curved writing ledges in the ship gallery sit directly in front of each row.
+  const walnut=new T.MeshStandardMaterial({color:0x916849,metalness:.08,roughness:.50});
+  const desk=bay();
+  for(const row of [-185,105])for(const side of [-1,1]){
+    const x=2430+row+74,z=2200+side*230;
+    for(let j=-2;j<=2;j++){
+      const t=j/2,lightX=x-12*t*t;
+      desk.place(box,walnut,lightX,76,z+j*29,43,6,31,Math.atan(t*.35));
+      desk.place(box,amber,lightX-21,74,z+j*29,2,2,29,Math.atan(t*.35));
+    }
+    for(const offset of [-43,43])desk.place(box,steel,x,38,z+offset,11,72,9);
+  }
+  desk.finish();
   const {place,finish}=bay();
   for(let row=0;row<5;row++){
     const x=1450+row*178,h=(5-row)*16;

@@ -618,6 +618,7 @@ function clear(x,z){
       if(((ax-1090)/170)**2+((z-centre)/335)**2<1)return false;
       if(((ax-903)/67)**2+((z-centre)/83)**2<1)return false;
     }
+    if(Math.abs(Math.abs(z-2200)-230)<88&&[2319,2609].some(deskX=>Math.abs(x-deskX)<35))return false;
     const dz=Math.abs(z-4730);
     if(Math.abs(x-1870)<179&&Math.abs(dz-292)<52)return false;
     if(((x-1870)/70)**2+((dz-74)/56)**2<1)return false;
