@@ -74,7 +74,8 @@ body.night-watch:not(.hardware-station) .finish-gold{background:#b5ae89;box-shad
 .hull-band.finish-shell{background:linear-gradient(108deg,#47545d,#77858a 32%,#a6aeab 49%,#69777d 77%,#424c54)}
 .screen{border:4px solid #27323a;outline:2px solid #ae946a;box-shadow:0 4px 9px #101b24}
 
-.lesson-glass .classroom-display:fullscreen {
+.lesson-reader[open] {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#10242a}
+.lesson-reader .classroom-display {
   box-sizing:border-box;
   width:100vw;
   height:100vh;
@@ -82,9 +83,9 @@ body.night-watch:not(.hardware-station) .finish-gold{background:#b5ae89;box-shad
   gap:1rem;
   font:500 clamp(18px,2vw,38px)/1.4 system-ui,sans-serif;
 }
-.classroom-display:fullscreen h2 {font-size:clamp(26px,3vw,58px)}
-.classroom-display:fullscreen .film-buttons {font-size:clamp(16px,1.3vw,24px);flex-wrap:wrap}
-.classroom-display:fullscreen .lesson-nav {flex-wrap:wrap}
+.lesson-reader .classroom-display h2 {font-size:clamp(26px,3vw,58px)}
+.lesson-reader .classroom-display .film-buttons {font-size:clamp(16px,1.3vw,24px);flex-wrap:wrap}
+.lesson-reader .classroom-display .lesson-nav {flex-wrap:wrap}
 @media (max-width:700px) {
-  .classroom-display:fullscreen .course-main {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+  .lesson-reader .classroom-display .course-main {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
 }

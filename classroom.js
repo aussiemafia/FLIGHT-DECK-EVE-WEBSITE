@@ -24,8 +24,24 @@
   voice.ontimeupdate=()=>{if(cueEnd&&voice.currentTime>=cueEnd-.09)audioStop()};
   document.addEventListener('guidemute',()=>{if(window.guideMuted?.())audioStop()});
   document.addEventListener('stationvolume',()=>{voice.volume=window.shipAudio.volume});
+  const reader=document.createElement('dialog');
+  reader.className='lesson-glass lesson-reader';
+  reader.setAttribute('aria-label','Full screen classroom');
+  document.body.append(reader);
+  function moveBoard(parent){
+    if(parent.moveBefore)parent.moveBefore(board,null);
+    else parent.append(board);
+    if(!film.hidden&&film.getAttribute('src'))film.play().catch(()=>{});
+  }
+  reader.addEventListener('keydown',event=>event.stopPropagation());
+  reader.addEventListener('close',()=>{
+    if(!room||board.parentElement!==reader)return;
+    moveBoard(anchor);
+    const toggle=Array.from(filmButtons.children).find(b=>b.textContent==='Return to deck');
+    if(toggle){toggle.textContent='Full screen';toggle.focus({preventScroll:true})}
+  });
   function closeFilm(){iframe?.remove();iframe=null;film.hidden=false}
-  function stop(){audioStop();closeFilm();film.pause();film.removeAttribute('src');film.load();anchor?.classList.remove('lesson-glass','playing-in-glass');board.remove();anchor=null;room=null;document.dispatchEvent(new Event('lessonchange'))}
+  function stop(){if(reader.open)reader.close();audioStop();closeFilm();film.pause();film.removeAttribute('src');film.load();anchor?.classList.remove('lesson-glass','playing-in-glass');board.remove();anchor=null;room=null;document.dispatchEvent(new Event('lessonchange'))}
   function showFilm(){
     closeFilm();filmBegin=room.route==='estimate'?(oreIndex%7)*8:0;
     const src=room.route==='estimate'?'assets/lessons/ore-reel-'+Math.floor(oreIndex/7)+'.mp4':'assets/exhibits/'+local[room.route]+'.mp4?v=hd22';
@@ -100,15 +116,12 @@
     visitor.yaw=Math.atan2(g.x-visitor.x,visitor.z-g.z);visitor.pitch=Math.atan2(-g.y-standingEye(),dist);
     filmButtons.replaceChildren();button(filmButtons,s.route==='estimate'?'Specimen film':'Room film',showFilm);button(filmButtons,'Watch tutorial',academy);
     button(filmButtons,'Guide',()=>speak(s.route,s.route==='estimate'?1:Math.min(index,roomCourses[s.route].length-1)));
-    if(document.fullscreenEnabled){
-      const expand=button(filmButtons,'Full screen',async()=>{
-        try{
-          if(document.fullscreenElement===board)await document.exitFullscreen();
-          else await board.requestFullscreen();
-        }catch{expand.textContent='Full screen unavailable'}
-      });
-      board.onfullscreenchange=()=>{expand.textContent=document.fullscreenElement===board?'Return to deck':'Full screen'};
-    }
+    const expand=button(filmButtons,'Full screen',()=>{
+      if(reader.open){reader.close();return}
+      moveBoard(reader);
+      reader.showModal();
+      expand.textContent='Return to deck';
+    });
     if(s.route==='estimate'){find('h2').textContent='Ore specimens';body.replaceChildren();nav.replaceChildren();
       specimens.then(data=>{if(room!==s)return;ores=data;if(!ores.length){para(body,'Specimens could not load. The Academy film is available.');return}drawOre()});}
     else drawCourse();
