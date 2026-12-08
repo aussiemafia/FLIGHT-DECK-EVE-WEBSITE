@@ -1,7 +1,8 @@
+import {plantBeds} from './botany.mjs?v=botany43';
 import * as T from './assets/engine/three.mjs';
 
 // Build each bay as a handful of instanced draws, including its frame, lights and planting.
-export function installHabitat(scene) {
+export async function installHabitat(scene) {
   const box=new T.BoxGeometry(1,1,1), drum=new T.CylinderGeometry(.5,.5,1,28);
   const white=new T.MeshStandardMaterial({color:0xe0e6df,metalness:.35,roughness:.38});
   const steel=new T.MeshStandardMaterial({color:0x54646b,metalness:.67,roughness:.35});
@@ -11,11 +12,8 @@ export function installHabitat(scene) {
   const blue=new T.MeshBasicMaterial({color:0x629dfc});
   const stage=new T.MeshStandardMaterial({color:0x263348,roughness:.85});
   const upholstery=new T.MeshStandardMaterial({color:0x967c65,roughness:.92});
-  const leaves=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:.82});
   const glass=new T.MeshBasicMaterial({color:0xc2eef0,transparent:true,opacity:.10,depthWrite:false,side:T.DoubleSide});
-  const leaf=new T.BufferGeometry();
-  leaf.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.18,.36,.12,.18,.36,.12,0,.72,.32,0,.92,.60],3));
-  leaf.setIndex([0,1,2,1,3,2,1,4,3,3,4,2]);leaf.computeVertexNormals();
+  const plants=[];
   const obj=new T.Object3D(),up=new T.Vector3(0,1,0);
   let seed=12345;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -36,11 +34,8 @@ export function installHabitat(scene) {
       obj.quaternion.setFromUnitVectors(up,dir.normalize());record(box,mat);
     }
     function fern(x,y,z,size){
-      const tint=[0x315b3b,0x487742,0x769649,0x28654d,0x94aa59][Math.floor(random()*5)];
-      for(let j=0;j<9;j++){
-        const angle=j*2.4+random()*.4,length=size*(.65+.5*random());
-        place(leaf,leaves,x,y,z,length,length,length,angle,(random()-.5)*.6,tint);
-      }
+      const choice=random(),species=choice<.34?'Sword fern':choice<.84?'Bird of paradise':'Bromeliad';
+      plants.push({species,x,y,z,size,angle:random()*Math.PI*2});
     }
     function finish(){
       for(const [mat,groups] of batches)for(const [geo,items] of groups){
@@ -73,11 +68,21 @@ export function installHabitat(scene) {
         place(box,white,x,spring-18,z,170,43,length);
         place(box,aqua,x-side*86,spring-16,z,3,6,length*.92);
         place(box,soil,x,spring+7,z,138,12,length*.97);
-        for(let k=0;k<14;k++)fern(x+(random()-.5)*75,spring+11,za+(k+.5)*length/14,55+random()*58);
+        for(let k=0;k<8;k++)fern(x+(random()-.5)*75,spring+11,za+(k+.5)*length/8,55+random()*58);
         beam(new T.Vector3(side*(width-10),325,za),new T.Vector3(side*(width-84),spring,za),38,39,white);
         beam(new T.Vector3(side*(width-32),350,za-21),new T.Vector3(side*(width-90),spring-17,za-21),5,5,amber);
       }
       finish();
+    }
+    // A glazed end wall closes the space between the lower bulkhead and crown.
+    for(const z of [z0,z1]){
+      const frame=bay();
+      for(let j=0;j<n;j++){
+        const a=p(j,z),b=p(j+1,z),c=a.clone(),d=b.clone();c.y=d.y=spring;
+        for(const v of [a,b,c,b,d,c])skin.push(v.x,v.y,v.z);
+        if(j%2===0&&a.y-spring>2)frame.beam(a,c,8,9,steel);
+      }
+      frame.place(box,white,0,spring,z,width*2,16,30);frame.finish();
     }
     const roof=new T.BufferGeometry();roof.setAttribute('position',new T.Float32BufferAttribute(skin,3));scene.add(new T.Mesh(roof,glass));
   }
@@ -103,16 +108,18 @@ export function installHabitat(scene) {
   vault(900,3900,5550,480,395,3);
   for(const side of [-1,1])for(const z of [-3150,-120,1390,3160]){
     const {place,fern,finish}=bay(),x=side*1090;
-    place(drum,white,x,15,z,310,30,640);place(drum,soil,x,31,z,291,8,615);
-    for(let i=0;i<46;i++){
-      const a=random()*Math.PI*2,r=Math.sqrt(random());
-      fern(x+126*r*Math.cos(a),34,z+272*r*Math.sin(a),44+random()*62);
-    }
     const tableX=side*903;
     place(drum,steel,tableX,22,z,71,42,93);
     place(drum,white,tableX,46,z,109,9,142);
     place(drum,amber,tableX,51,z,17,3,17);
     finish();
+  }
+  for(const b of deckBeds){
+    const {fern}=bay(),count=b.deck==='garden'?28:19;
+    for(let i=0;i<count;i++){
+      const a=i*2.39996,r=Math.sqrt((i+.3)/count);
+      fern(b.x+(b.rx-44)*r*Math.cos(a),-4,b.z+(b.rz-45)*r*Math.sin(a),33+random()*45);
+    }
   }
   // Diffuse contact shadows hold the seating and planting to the deck without a shadow-map pass.
   const stamp=document.createElement('canvas');stamp.width=stamp.height=96;
@@ -131,6 +138,35 @@ export function installHabitat(scene) {
   const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),shade,patches.length);
   patches.forEach(([x,z,w,d],i)=>{obj.position.set(x,1.9,z);obj.rotation.set(-Math.PI/2,0,0);obj.scale.set(w,d,1);obj.updateMatrix();shadows.setMatrixAt(i,obj.matrix)});
   scene.add(shadows);
+  // The enclosed observation gallery grows straight out of the garden bulkhead.
+  // Its curved roof shares the end frame with the panoramic outer window.
+  {
+    const frame=bay(),panels=[];
+    const quad=(a,b,c,d)=>{for(const p of [a,b,c,b,d,c])panels.push(p.x,p.y,p.z)};
+    const point=(x,t)=>new T.Vector3(x,404+142*Math.sin(t*Math.PI),4730-620+1240*t);
+    for(const x of [900,1675,2450]){
+      for(let k=0;k<12;k++){
+        const a=point(x,k/12),b=point(x,(k+1)/12);
+        frame.beam(a,b,15,21,white);
+        if(x<2450)quad(a,b,point(x+775,k/12),point(x+775,(k+1)/12));
+        if(x===2450){
+          const bottomA=a.clone(),bottomB=b.clone();bottomA.y=bottomB.y=102;
+          quad(a,b,bottomA,bottomB);
+        }
+      }
+    }
+    for(const sign of [-1,1]){
+      const edge=4730+sign*620;
+      quad(new T.Vector3(900,102,edge),new T.Vector3(2450,102,edge),new T.Vector3(900,404,edge),new T.Vector3(2450,404,edge));
+      frame.place(box,white,1675,400,edge,1550,30,28);
+      frame.place(box,amber,1675,388,edge-sign*16,1490,3,4);
+      for(const x of [900,1675,2450])frame.place(box,white,x,250,edge,25,302,28);
+    }
+    for(const z of [4110,5350])frame.place(box,steel,1675,-49,z,1550,64,22);
+    frame.place(box,white,2450,97,4730,32,25,1240);
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(panels,3));
+    scene.add(new T.Mesh(geo,glass));frame.finish();
+  }
   // Window lounge with upholstered banquettes, an illuminated sill and a low table.
   for(const side of [-1,1]){
     const {place,finish}=bay(),x=1870,z=4730+side*292;
@@ -164,5 +200,6 @@ export function installHabitat(scene) {
   for(const side of [-1,1])for(const y of [280,410])
     place(box,blue,1980,y,-5040+side*696,1450,4,5);
   finish();
+  return plantBeds(scene,plants);
 }
 

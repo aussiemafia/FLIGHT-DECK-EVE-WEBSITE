@@ -1,7 +1,7 @@
-import {installHabitat} from './habitat.mjs?v=finishes42';
+import {installHabitat} from './habitat.mjs?v=botany43';
 import {buildSeat} from './upholstery.mjs?v=lounges41';
 import {loadAlcove} from './alcove.mjs?v=walk39';
-import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=deck-polish-28';
+import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=botany43';
 import {hearthFire} from './hearth-shader.mjs';
 import * as T from './assets/engine/three.mjs';
 
@@ -13,7 +13,7 @@ async function launch(){
   const render=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});
   render.outputColorSpace=T.SRGBColorSpace;render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.16;
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,8,60000),loader=new T.TextureLoader();
-  installHabitat(scene);
+  const updateHabitat=await installHabitat(scene);
   const auditoriumSeat=buildSeat({fabric:0x254874,theatre:true}), loungeSeat=buildSeat({fabric:0xa29b8a,detail:0});
   const loungeSofa=buildSeat({fabric:0xcfb295,places:3}), charcoalSofa=buildSeat({fabric:0x46555b,places:3});
   const upholsteredChair=buildSeat({fabric:0xbca990});
@@ -197,6 +197,21 @@ async function launch(){
     fragmentShader:'varying vec3 wp;varying vec2 vuv;uniform sampler2D pano;uniform float clock,shift;void main(){vec2 p=wp.xz;float a=sin(p.x*.039+clock)*.018+cos(p.y*.047-clock*.8)*.016;float b=cos((p.x+p.y)*.028+clock*1.2)*.024;vec3 v=normalize(wp-cameraPosition);vec3 n=normalize(vec3(a,1.,b));vec3 r=reflect(v,n);vec2 uv=vec2(fract(.5+atan(r.x,-r.z)/6.283185+shift),.5+asin(r.y)/3.141593);vec3 sky=texture2D(pano,uv).rgb;float fres=pow(1.-abs(dot(v,n)),2.);gl_FragColor=vec4(mix(vec3(.018,.094,.092),sky,.23+.72*fres)+pow(max(0.,dot(r,normalize(vec3(-.4,.27,-.8)))),44.)*vec3(1.,.69,.32),1.);\n#include <colorspace_fragment>\n}'});
   const [stewardRig,alcove,shell]=await Promise.all([loadStewardParts(),loadAlcove(),loadAlcove('assets/interior/promenade.glb')]);
   const stewardFinishes=[physical(0xf6f2e6,.47,.21,{clearcoat:.9,clearcoatRoughness:.13}),physical(0xd5aa58,.88,.20,{clearcoat:.55}),physical(0x262d30,.42,.37),physical(0x192b32,.71,.115,{clearcoat:.95})];
+  const bedSoil=new T.MeshStandardMaterial({color:0x302c21,roughness:1,side:T.DoubleSide});
+  function outlineShape(el,w,h){
+    const points=el.suiteOutline||[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];
+    return new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)));
+  }
+  function deckPanel(el,w,h,finish){
+    const shape=outlineShape(el,w,h),g=el.geometry;
+    for(const b of deckBeds.filter(b=>b.deck===el.dataset.deck)){
+      const hole=new T.Path();hole.absellipse(b.x-g.x,g.z-b.z,b.rx,b.rz,0,Math.PI*2,true);shape.holes.push(hole);
+    }
+    const geo=new T.ExtrudeGeometry(shape,{depth:el.dataset.deck==='terrace'?74:18,bevelEnabled:false,curveSegments:40});
+    const depth=el.dataset.deck==='terrace'?74:18;geo.translate(0,0,-depth);
+    const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/w+.5,uv.getY(i)/h+.5);
+    return new T.Mesh(geo,[finish,materials.rail]);
+  }
   function make(el){
     const g=el.geometry,k=el.classList,w=g.w,h=g.h;
     if(k.contains('promenade-shell')&&g.x===0&&g.z>-3900&&g.z<5550)return;
@@ -206,13 +221,19 @@ async function launch(){
       const seat=chairs.find(c=>c.node===el);if(!seat)return;
       o=new T.Mesh(chairGeometry,chairFinishes[rooms.indexOf(seat.room)]||chairMaterials);o.position.set(seat.x,seat.base||0,seat.z);o.rotation.y=-seat.facing;o.userData.seat=seat;
     }else{
-      if(k.contains('pressure-glass')){
+      if(k.contains('inset-garden')){
+        const b=el.bed;
+        const lip=new T.Shape();lip.absellipse(0,0,b.rx,b.rz,0,Math.PI*2,false);
+        const inner=new T.Path();inner.absellipse(0,0,b.rx-5,b.rz-5,0,Math.PI*2,true);lip.holes.push(inner);
+        o=new T.Group();const rim=new T.Mesh(new T.ExtrudeGeometry(lip,{depth:9,bevelEnabled:false,curveSegments:40}),materials.rail);
+        rim.position.z=-8;o.add(rim);
+        const soilShape=new T.Shape();soilShape.absellipse(0,0,b.rx-4,b.rz-4,0,Math.PI*2,false);
+        const ground=new T.Mesh(new T.ShapeGeometry(soilShape,40),bedSoil);ground.position.z=-6;o.add(ground);
+      }else if(k.contains('pressure-glass')){
         o=new T.Group();
         o.add(flat(w,h,canopyGlass),edged(w,h,7,6,materials.rail,23));
       }else if(k.contains('terrace-slab')){
-        o=new T.Group();
-        const slab=new T.Mesh(new T.BoxGeometry(w,h,75),materials.hull);
-        slab.position.z=-37.5;o.add(slab,flat(w,h,mapRepeat(materials.stone,'assets/ivory-marble.webp',w,h,800)));
+        o=deckPanel(el,w,h,mapRepeat(materials.stone,'assets/ivory-marble.webp',w,h,800));
       }else if(k.contains('balustrade')){
         o=new T.Group();o.add(flat(w,h,materials.glass));
         for(const y of [-h/2,h/2]){
@@ -226,13 +247,11 @@ async function launch(){
         o=new T.Group();
         o.add(portalCasting(w,h,9,6,materials.blue));
       }else if(k.contains('suite-soffit')){
-        const shape=new T.Shape();
-        shape.moveTo(-w/2,-h/2);shape.lineTo(w/2,-h/2);shape.lineTo(w/2,h/2);
-        shape.lineTo(-w/2,h/2);shape.closePath();
+        const shape=outlineShape(el,w,h);
         const hole=new T.Path();
         hole.absarc(Number(el.dataset.aperture),0,Number(el.dataset.radius),0,Math.PI*2,true);
         shape.holes.push(hole);
-        o=new T.Mesh(new T.ShapeGeometry(shape,48),materials.ivory);
+        o=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:12,bevelEnabled:false,curveSegments:40}),materials.ivory);
       }else if(k.contains('rotunda-disc')){
         const radius=w/2;
         const geo=roundPlate(radius);
@@ -330,8 +349,9 @@ async function launch(){
         }
 
       }else if(k.contains('floor')||k.contains('chamber-floor')||k.contains('city-floor')||k.contains('upper-deck')){
-        o=flat(w,h,mapRepeat(suiteFloor[el.dataset.suite]||materials.stone,'assets/ivory-marble.webp',w,h,920));
-        for(const side of [-1,1]){
+        const finish=mapRepeat(suiteFloor[el.dataset.suite]||materials.stone,'assets/ivory-marble.webp',w,h,920);
+        o=el.dataset.deck||el.suiteOutline?deckPanel(el,w,h,finish):flat(w,h,finish);
+        for(const side of (el.suiteOutline||el.dataset.deck?[]:[-1,1])){
           for(const [offset,thickness] of [[0,5],[13,2]]){
             const inlay=flat(thickness,h,materials.brass);
             inlay.position.set(side*(w*.35+offset),0,1.1);
@@ -476,7 +496,7 @@ async function launch(){
   function step(now){
     if(!active||document.hidden)return;
     if(now-lastSync>180){
-      syncFaces();updateForest();videoFrame();
+      syncFaces();updateForest();videoFrame();updateHabitat(visitor.x,visitor.z);
       for(const [el,o] of models){
         if(o.userData.seat){
           const seat=o.userData.seat, distant=Math.hypot(visitor.x-seat.x,visitor.z-seat.z)>1150;
@@ -511,8 +531,7 @@ async function launch(){
     fill.intensity=night?3200:90000;fill.position.set(x,330,z-220);
     if(!reduced.matches)for(const [tree,o] of forest)if(o.userData.palm)o.rotation.z=.009*Math.sin(now*.00048+tree.z);
     waterUniform.clock.value=reduced.matches?0:now*.001;
-    const fade=v=>Math.min(1,Math.max(0,v));
-    globeUniform.daylight.value=night?0:fade((1500-Math.abs(x))/240)*fade((z+3950)/700)*fade((5550-z)/550);
+    globeUniform.daylight.value=0;
     const mode=byId('outside').selectedIndex;globeUniform.shift.value=[0,.32,-.29][mode]||0;
     globeUniform.tint.value.set([0xffffff,0xffddba,0xc7e9ff][mode]||0xffffff);
     for(const [el,o] of models){

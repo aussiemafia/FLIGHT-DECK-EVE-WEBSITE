@@ -146,7 +146,7 @@ function passageOpen(d,x,z){
   return Math.abs(-dx*d.uz+dz*d.ux)>38||Math.abs(dx*d.ux+dz*d.uz)+24<(d.aperture*d.aperture*(3-2*d.aperture))*211;
 }
 // Meet the garden floor edge-to-edge at its south threshold.
-face('floor',width,7800,0,0,0,0,90);
+face('floor',width,7800,0,0,0,0,90).dataset.deck='foyer';
 // One authored module continues from the entry lounge to the garden and outer districts.
 function glazedAtrium(width,depth,z,spring,crown,bays){
   const n=Math.max(1,Math.ceil(depth/1900)),span=depth/n;
@@ -241,7 +241,7 @@ function glazedWall(w,h,x,z,angle,opening,glassHeight,glassY){
   face('pressure-glass',opening,glassHeight,x-8*sn,glassY,z-8*c,angle);
 }
 function tree(x,z){
-  face('planter-rim',205,205,x,-6,z,0,90);
+  if(!insideBed(x,z))face('planter-rim',205,205,x,-6,z,0,90);
   const scale=z>3900?2.13:2.02;
   trees.push({x,z,scale});
 }
@@ -261,7 +261,7 @@ for(const side of [-1,1]){
     const reach=z<0?865:945;
 
     const poolX=side*(boundary-300);
-    face('pool',290,reach*.74,poolX,-4,z,0,90);
+
     tree(poolX,z+reach*.20);
     // Fan the lounge seats toward the same vista; keep the centreline open to traffic.
     for(const spread of [-1,0,1]){
@@ -289,7 +289,7 @@ for(const side of [-1,1]){
 }
 // A glass observation lounge joins the promenade to the private holodeck.
 const gardenStart=3900,gardenEnd=5550,gardenWidth=900;
-face('chamber-floor',gardenWidth*2,gardenEnd-gardenStart,0,0,(gardenEnd+gardenStart)/2,0,90);
+face('chamber-floor',gardenWidth*2,gardenEnd-gardenStart,0,0,(gardenEnd+gardenStart)/2,0,90).dataset.deck='garden';
 for(const side of [-1,1]){
   if(side<0){
     glazedWall(gardenEnd-gardenStart,410,side*gardenWidth,(gardenEnd+gardenStart)/2,90,1270,255,-205);
@@ -298,7 +298,7 @@ for(const side of [-1,1]){
       glazedWall(b-a,410,gardenWidth,(a+b)/2,-90,b-a-95,248,-212);
     }
   }
-  face('pool',390,850,side*585,-3,4710,0,90);
+
   for(const z of [4335,5060])tree(side*650,z);
   for(const z of [4440,4920])addSeat(side*370,z,side*Math.PI/2,null,0,false,'cream');
   addSeat(side*286,4710,side*Math.PI/2);
@@ -314,19 +314,18 @@ const gardenDestination={name:'Celestial garden',garden:true};
 for(const sign of [-1,1])face('bay-shell',49,410,gardenWidth,-205,4730+sign*235.5,-90);
 face('bay-shell',422,89,gardenWidth,-365.5,4730,-90);
 const terraceDoor=makeDoor(gardenWidth,4730,-90,'Orbital garden terrace','#a3e8ce');
-face('terrace-slab',1550,1240,1675,0,4730,0,90);
+face('terrace-slab',1550,1240,1675,0,4730,0,90).dataset.deck='terrace';
 for(const side of [-1,1]){
   face('balustrade',1550,102,1675,-51,4730+side*620,side>0?180:0);
-  face('pool',590,210,1720,-4,4730+side*365,0,90);
-  tree(1430,4730+side*370);tree(2140,4730+side*415);
+
+  tree(1430,4730+side*476);tree(2140,4730+side*476);
   addSeat(1870,4730+side*292,side>0?0:Math.PI,null,0,false,'cream');
 }
 face('balustrade',1240,102,2450,-51,4730,-90);
 strip(6,1210,2310,4730,'#bce8df');
-for(let i=0;i<11;i++){
-  const tz=4730+(i-5)*590,tx=3610+490*Math.cos(i*1.7),h=370+760*(.5+.5*Math.sin(i*2.47));
-  const tower=face('orbital-spire',210+(i%3)*45,h,tx,-h/2+180,tz,-90);
-  tower.dataset.seed=i;
+
+for(const b of deckBeds){
+  const bed=face('inset-garden',b.rx*2,b.rz*2,b.x,-1,b.z,0,90);bed.bed=b;
 }
 const teaching=[
  ['Wormhole signatures','Scan cosmic signatures with probes. Bookmark both sides of a connection before exploring beyond it.'],
@@ -365,6 +364,11 @@ for(const [i,room] of rooms.entries()){
   }
   // A coffer around the dome seals the entry, screen bay and cross passages.
   const soffit=face('suite-soffit',depth,roomHalf*2,centre,-450,z,0,90);
+  const outline=[...suiteOutline.map(([x,r])=>[side*x-centre,r]),...suiteOutline.slice().reverse().map(([x,r])=>[side*x-centre,-r])];
+  for(const surface of [soffit,chamberFloor]){
+    surface.suiteOutline=outline;
+    surface.style.clipPath='polygon('+outline.map(([x,y])=>(50+100*x/depth)+'% '+(50+50*y/roomHalf)+'%').join(',')+')';
+  }
   soffit.dataset.aperture=rotundaX-centre;
   soffit.dataset.radius=radius;
   soffit.style.setProperty('--oculus-x',(depth/2+rotundaX-centre)+'px');
@@ -612,10 +616,10 @@ for(const button of document.querySelectorAll('[data-key]')){
   button.onlostpointercapture=()=>{advanceMovement(performance.now());keys.delete(button.dataset.key)};
 }
 function clear(x,z){
+  if(insideBed(x,z,12))return false;
   if(window.hdStation){
     const ax=Math.abs(x);
     for(const centre of [-3150,-120,1390,3160]){
-      if(((ax-1090)/170)**2+((z-centre)/335)**2<1)return false;
       if(((ax-903)/67)**2+((z-centre)/83)**2<1)return false;
     }
     if(Math.abs(Math.abs(z-2200)-230)<88&&[2319,2609].some(deskX=>Math.abs(x-deskX)<35))return false;

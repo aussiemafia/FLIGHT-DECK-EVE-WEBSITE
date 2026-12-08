@@ -1,3 +1,4 @@
+import {legSolver} from './steward-gait.mjs?v=botany43';
 import * as T from './assets/engine/three.mjs';
 
 export async function loadStewardParts(){
@@ -21,7 +22,7 @@ export async function loadStewardParts(){
 export function stewardModel(rig,materials){
   const group=new T.Group(),bones=rig.poses[0].map(()=>new T.Group());
   group.add(...bones);for(const p of rig.parts)bones[p.bone].add(new T.Mesh(p.geometry,materials[p.finish]));
-  const q=group.quaternion.clone(),v=new T.Vector3();
+  const q=group.quaternion.clone(),plantFeet=legSolver();
   // Interpolate the walk cycle with continuous tangents instead of a hard
   // velocity change at each authored keyframe. Blend smoothly to idle.
   group.userData.animate=motion=>{
@@ -38,8 +39,7 @@ export function stewardModel(rig,materials){
       }
       b.quaternion.fromArray(a,3).slerp(q.fromArray(next,3),t).slerp(q.fromArray(rest,3),1-blend);
     }
-    group.rotation.z=.008*Math.sin(motion.phase)*blend;
-    group.rotation.x=.006*Math.sin(motion.phase*2)*blend;
+    plantFeet(bones,motion);
   };
   return group;
 }

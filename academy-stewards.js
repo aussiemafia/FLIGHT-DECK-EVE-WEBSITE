@@ -16,14 +16,16 @@
     for(const g of guides){
       const n=g.node,p=n.geometry,range=Math.hypot(p.x-visitor.x,p.z-visitor.z);
       const waiting=range<220;
-      g.speed+=(Number(!waiting)-g.speed)*(1-Math.exp(-dt*4));
+      const halfPhase=(g.phase/(Math.PI*2))%.5;
+      if(waiting&&halfPhase<.085&&g.speed<.45)g.speed=0;
+      else if(!waiting||g.speed>0)g.speed+=((waiting?.32:1)-g.speed)*(1-Math.exp(-dt*4));
       g.time+=dt*g.speed;const a=g.time*.19;
       const x=g.x+Math.sin(a)*290,z=g.z+Math.sin(a*2)*84;
       const distance=Math.hypot(x-p.x,z-p.z);
-      g.phase=(g.phase+distance*2*Math.PI/93)%(2*Math.PI);
-      const toward=Math.atan2(visitor.x-x,visitor.z-z),angle=waiting?Math.atan2(visitor.x-x,z-visitor.z):Math.atan2(Math.cos(a)*290,-Math.cos(a*2)*168);
+      g.phase=(g.phase+distance*2*Math.PI/78)%(2*Math.PI);
+      const toward=Math.atan2(visitor.x-x,visitor.z-z),angle=g.speed===0?g.heading:Math.atan2(Math.cos(a)*290,-Math.cos(a*2)*168);
       g.heading+=Math.atan2(Math.sin(angle-g.heading),Math.cos(angle-g.heading))*(1-Math.exp(-dt*4));
-      Object.assign(p,{x,z,ry:toward});n.motion={heading:g.heading,phase:g.phase,weight:reduced.matches?0:g.speed};
+      Object.assign(p,{x,z,ry:toward});n.motion={heading:g.heading,phase:g.phase,x,z,weight:reduced.matches?0:g.speed};
       n.style.transform='translate3d('+x+'px,-104.22px,'+z+'px) rotateY('+toward+'rad)';
       if(!window.hdStation){
         const viewAngle=Math.atan2(visitor.x-x,z-visitor.z)-g.heading;
