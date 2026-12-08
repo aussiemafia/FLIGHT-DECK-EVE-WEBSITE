@@ -146,7 +146,7 @@ function passageOpen(d,x,z){
   return Math.abs(-dx*d.uz+dz*d.ux)>38||Math.abs(dx*d.ux+dz*d.uz)+24<(d.aperture*d.aperture*(3-2*d.aperture))*211;
 }
 // Meet the garden floor edge-to-edge at its south threshold.
-face('floor',width,7900,0,0,-50,0,90);
+face('floor',width,7800,0,0,0,0,90);
 // One authored module continues from the entry lounge to the garden and outer districts.
 function glazedAtrium(width,depth,z,spring,crown,bays){
   const n=Math.max(1,Math.ceil(depth/1900)),span=depth/n;
@@ -197,17 +197,17 @@ const glow=face('reflection',1300,900,0,-2,-2420,0,90);
 glow.style.backgroundImage='url('+flagship.asset+')';
 const chairs=[], corridorX=2430, corridorHalf=245;
 let seated=null, activityUntil=0;
-function standingEye(){return (seated?105:eye)+(window.stationCity?.height||0)+(window.deckTraversal?.height||0)}
+function standingEye(){return (seated?105:eye)+(window.liveHelm?.floorHeight(visitor.x,visitor.z)||0)+(window.stationCity?.height||0)+(window.deckTraversal?.height||0)}
 function rise(){
   visitor.look=0;window.deckTraversal?.reset();
   if(!seated)return;
   visitor.x=seated.entry.x;visitor.z=seated.entry.z;seated=null;
   byId('rise').hidden=true;window.seatLearning?.stop();draw();
 }
-function addSeat(x,z,facing,room=null){
-  const chair=face('flight-seat',123,161,x,-67,z);
+function addSeat(x,z,facing,room=null,base=0,auditorium=false){
+  const chair=face('flight-seat',123,161,x,-67-base,z);
   const hue=room?[-5,22,-28,16,40,-14,26,6][rooms.indexOf(room)]||0:0;chair.style.setProperty('--upholstery-hue',hue+'deg');
-  const seat={node:chair,x,z,facing,room,id:'s'+Math.round(x)+'z'+Math.round(z)};
+  const seat={node:chair,x,z,facing,room,base,auditorium,id:'s'+Math.round(x)+'z'+Math.round(z)};
   chairs.push(seat);
   interactive.set(chair,{room,seatId:seat.id,name:'Sit in observation chair',action:()=>{
     if(seated||Math.hypot(visitor.x-x,visitor.z-z)>640||window.flightCrew?.occupied(seat.id))return;
@@ -222,7 +222,7 @@ function turnChairs(){
     const idx=(Math.round((a+c.facing)*8/Math.PI)%16+16)%16;
     c.node.geometry.ry=a;
     if(window.hdStation)continue;
-    c.node.style.transform='translate3d('+c.x+'px,-67px,'+c.z+'px) rotateY('+a+'rad)';
+    c.node.style.transform='translate3d('+c.x+'px,'+(-67-c.base)+'px,'+c.z+'px) rotateY('+a+'rad)';
     c.node.style.backgroundPosition=(idx%8)*100/7+'% '+Math.floor(idx/8)*100+'%';
     c.node.style.visibility=c===seated?'hidden':'';
   }
@@ -611,6 +611,16 @@ for(const button of document.querySelectorAll('[data-key]')){
   button.onlostpointercapture=()=>{advanceMovement(performance.now());keys.delete(button.dataset.key)};
 }
 function clear(x,z){
+  if(window.hdStation){
+    const ax=Math.abs(x);
+    for(const centre of [-3150,-120,1390,3160]){
+      if(((ax-1090)/170)**2+((z-centre)/335)**2<1)return false;
+      if(((ax-903)/67)**2+((z-centre)/83)**2<1)return false;
+    }
+    const dz=Math.abs(z-4730);
+    if(Math.abs(x-1870)<179&&Math.abs(dz-292)<52)return false;
+    if(((x-1870)/70)**2+((dz-74)/56)**2<1)return false;
+  }
   if(window.deckTraversal&&!window.deckTraversal.allows(x,z))return false;
   if(z<-3900&&window.liveHelm)return window.liveHelm.clear(x,z);
   if(z>gardenEnd&&window.stationCity)return window.stationCity.clear(x,z);

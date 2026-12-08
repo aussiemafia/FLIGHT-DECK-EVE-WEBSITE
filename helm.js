@@ -35,14 +35,22 @@
   face('chamber-floor',1630,1420,1985,0,-5040,0,90);face('chamber-lid',1630,1420,1985,-510,-5040,0,90);
   for(const s of [-1,1])face('city-wall',1365,510,1852.5,-255,-5040+s*710,s===1?180:0);
   face('city-wall',890,510,2800,-255,-5040,-90);
-  const display=face('simulation theatre-screen',1000,365,2717,-267,-5040,-90);
+  const display=face('simulation theatre-screen',1180,385,2660,-270,-5040,-90);
   const film=document.createElement('video');film.loop=true;film.muted=true;film.playsInline=true;film.preload='metadata';
   const films=['fortizar','transit','crystal','ore'];let movie=0,paused=false;film.src='assets/exhibits/fortizar.mp4';display.append(film);
-  for(const x of [1550,1850,2150])for(const z of [-5370,-5150,-4930,-4710])addSeat(x,z,Math.PI/2);
+  function floorHeight(x,z){
+    const offset=Math.abs(z+5040);
+    if(offset>=85&&offset<=575&&x>=1361&&x<2251)return (5-Math.floor((x-1361)/178))*16;
+    return x>=2400&&x<=2700&&offset<=580?46:0;
+  }
+  for(let row=0;row<5;row++)for(const side of [-1,1])for(const offset of [160,305,450]){
+    const x=1450+row*178,z=-5040+side*(offset+(row%2)*28);
+    addSeat(x,z,Math.atan2(2660-x,z+5040),null,floorHeight(x,z),true);
+  }
   window.theatreScreen=display;window.theatreDoor=cinemaDoor;
   const toggle={name:'Play or pause screening',action:()=>{if(window.stationCinema){window.stationCinema.toggle();return}paused=!paused;if(paused)film.pause();else film.play().catch(()=>{})}};
   interactive.set(display,{name:'Screening theatre · Screen media',media:true,action:()=>window.stationMediaMenu?.(display,null)});
-  const console=textFace('console',230,72,2440,-116,-5040,-90,'Next screening');
+  const console=textFace('console',230,72,2615,-105,-4470,-90,'Next screening');
   interactive.set(console,{name:'Next screening',action:()=>{if(window.stationCinema){window.stationCinema.next();return}movie=(movie+1)%films.length;film.src='assets/exhibits/'+films[movie]+'.mp4';paused=false;film.play().catch(()=>{})}});
   function inCinema(){return visitor.x>1170&&Math.abs(visitor.z+5040)<710}
   setInterval(()=>{if(!inCinema()||document.hidden)film.pause();else if(!paused&&film.paused)film.play().catch(()=>{})},600);
@@ -54,7 +62,7 @@
   }
   byId('main-bridge').onclick=go;
   const link=document.createElement('button');link.textContent='Flight bridge';link.onclick=()=>{menu.close();go()};byId('destinations').prepend(link);
-  window.liveHelm={go,inCinema,clear:(x,z)=>{
+  window.liveHelm={go,inCinema,floorHeight,clear:(x,z)=>{
     if(x>1120){
       if(z<-5725||z>-4355||x>2760)return false;
       if(x<1210)return Math.abs(z+5040)<178&&passageOpen(cinemaDoor,x,z);

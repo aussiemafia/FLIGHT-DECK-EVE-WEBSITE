@@ -1,3 +1,4 @@
+import {installHabitat,seatShell} from './habitat.mjs?v=atrium40';
 import {loadAlcove} from './alcove.mjs?v=walk39';
 import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=deck-polish-28';
 import {hearthFire} from './hearth-shader.mjs';
@@ -11,15 +12,18 @@ async function launch(){
   const render=new T.WebGLRenderer({canvas,context:gl,antialias:true,alpha:true});
   render.outputColorSpace=T.SRGBColorSpace;render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.16;
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,8,60000),loader=new T.TextureLoader();
+  installHabitat(scene);
+  const auditoriumSeat=seatShell(0x294778),loungeSeat=seatShell(0x777c71);
+  const seatFinish=new T.MeshStandardMaterial({vertexColors:true,roughness:.75});
   const textures=new Map(),owned=new Map(),models=new Map(),pilots=new Map(),forest=new Map();
   function tex(url){if(!textures.has(url)){const t=loader.load(url);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(12,render.capabilities.getMaxAnisotropy());textures.set(url,t)}return textures.get(url)}
   const panorama=await loader.loadAsync('assets/celestial-panorama.webp');
   panorama.colorSpace=T.SRGBColorSpace;panorama.mapping=T.EquirectangularReflectionMapping;
   scene.environment=panorama;scene.environmentIntensity=.89;
-  const globeUniform={pano:{value:panorama},shift:{value:0},tint:{value:new T.Color(1,1,1)}};
+  const globeUniform={pano:{value:panorama},shift:{value:0},daylight:{value:0},tint:{value:new T.Color(1,1,1)}};
   const skyMat=new T.ShaderMaterial({uniforms:globeUniform,side:T.DoubleSide,depthWrite:true,
     vertexShader:'varying vec3 dir;void main(){vec4 p=modelMatrix*vec4(position,1.);dir=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:'uniform sampler2D pano;uniform float shift;uniform vec3 tint;varying vec3 dir;void main(){vec3 d=normalize(dir);vec2 uv=vec2(fract(.5+atan(d.x,-d.z)/6.2831853+shift),.5+asin(d.y)/3.14159265);gl_FragColor=vec4(texture2D(pano,uv).rgb*tint,1.);\n#include <colorspace_fragment>\n}'});
+    fragmentShader:'uniform sampler2D pano;uniform float shift;uniform float daylight;uniform vec3 tint;varying vec3 dir;void main(){vec3 d=normalize(dir);vec2 uv=vec2(fract(.5+atan(d.x,-d.z)/6.2831853+shift),.5+asin(d.y)/3.14159265);vec3 space=texture2D(pano,uv).rgb*tint;vec3 day=mix(vec3(.82,.93,.94),vec3(.19,.54,.77),smoothstep(0.,.85,d.y));day+=vec3(.95,.83,.57)*pow(max(dot(d,normalize(vec3(-.4,.66,-.57))),0.),48.);gl_FragColor=vec4(mix(space,day,daylight),1.);\n#include <colorspace_fragment>\n}'});
   const firmament=new T.Mesh(new T.SphereGeometry(52000,60,32),skyMat);firmament.frustumCulled=false;scene.add(firmament);
   function physical(color,metalness,roughness,more={}){
     return new T.MeshPhysicalMaterial({color,metalness,roughness,side:T.DoubleSide,...more});
@@ -190,11 +194,12 @@ async function launch(){
   const stewardFinishes=[physical(0xf6f2e6,.47,.21,{clearcoat:.9,clearcoatRoughness:.13}),physical(0xd5aa58,.88,.20,{clearcoat:.55}),physical(0x262d30,.42,.37),physical(0x192b32,.71,.115,{clearcoat:.95})];
   function make(el){
     const g=el.geometry,k=el.classList,w=g.w,h=g.h;
+    if(k.contains('promenade-shell')&&g.x===0&&g.z>-3900&&g.z<5550)return;
     if(k.contains('exterior-pane')||k.contains('reflection'))return;
     let o;
     if(k.contains('flight-seat')){
       const seat=chairs.find(c=>c.node===el);if(!seat)return;
-      o=new T.Mesh(chairGeometry,chairFinishes[rooms.indexOf(seat.room)]||chairMaterials);o.position.set(seat.x,0,seat.z);o.rotation.y=-seat.facing;o.userData.seat=seat;
+      o=new T.Mesh(chairGeometry,chairFinishes[rooms.indexOf(seat.room)]||chairMaterials);o.position.set(seat.x,seat.base||0,seat.z);o.rotation.y=-seat.facing;o.userData.seat=seat;
     }else{
       if(k.contains('pressure-glass')){
         o=new T.Group();
@@ -380,7 +385,7 @@ async function launch(){
     const grad=g.createRadialGradient(62,185,3,64,132,124);grad.addColorStop(0,'#fff7c5');grad.addColorStop(.22,'#ffd86f');grad.addColorStop(.49,'#e8853199');grad.addColorStop(1,'#d8741c00');
     g.fillStyle=grad;g.beginPath();g.moveTo(64,248);g.bezierCurveTo(2,219,16,133,68,9);g.bezierCurveTo(57,74,132,171,92,224);g.closePath();g.fill();fireMap=new T.CanvasTexture(c);fireMap.colorSpace=T.SRGBColorSpace;return fireMap}
   function dispose(o){scene.remove(o);o.traverse(n=>{
-    if(!n.isMesh||n.userData.sharedAlcove||n.geometry===chairGeometry)return;n.geometry.dispose();
+    if(!n.isMesh||n.userData.sharedAlcove||[chairGeometry,loungeSeat,auditoriumSeat].includes(n.geometry))return;n.geometry.dispose();
     const mat=n.material;if(!Array.isArray(mat)&&!Object.values(materials).includes(mat)&&mat!==skyMat&&mat!==canopyGlass&&mat!==apertureMaterial&&mat!==water&&![...finishes.values()].includes(mat)){if(mat.map&&!Array.from(textures.values()).includes(mat.map)&&mat.map!==fireMap)mat.map.dispose();mat.dispose()}
   })}
   const processed=new WeakSet();
@@ -435,7 +440,7 @@ async function launch(){
         for(let i=0;i<a.length;i+=9){pos.push(a[i],-a[i+1],a[i+2]);norm.push(a[i+3],-a[i+4],a[i+5]);uv.push(a[i+6],1-a[i+7]);wind.push(a[i+8])}
         const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(norm,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('wind',new T.Float32BufferAttribute(wind,1));
         const m=physical(key==='wood'?0xdacbb8:0xffe8bf,0,.85,{map:tex(key==='wood'?'assets/maple-bark.webp':'assets/maple-foliage.webp'),alphaTest:key==='wood'?0:.46});
-        m.onBeforeCompile=s=>{s.uniforms.breeze=waterUniform.clock;s.vertexShader='attribute float wind;uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=wind*1.9*sin(breeze*.62+position.y*.013);transformed.z+=wind*1.1*cos(breeze*.81+position.x*.015);')};return {g,m}
+        m.onBeforeCompile=s=>{if(key==='leaves')s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat lightness=dot(diffuseColor.rgb,vec3(.38,.50,.12));diffuseColor.rgb=lightness*vec3(.47,1.08,.34);'.replace('\n','\n'));s.uniforms.breeze=waterUniform.clock;s.vertexShader='attribute float wind;uniform float breeze;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed.x+=wind*1.9*sin(breeze*.62+position.y*.013);transformed.z+=wind*1.1*cos(breeze*.81+position.x*.015);')};return {g,m}
       })
     }
     if(!grove)return;
@@ -468,6 +473,11 @@ async function launch(){
     if(now-lastSync>180){
       syncFaces();updateForest();videoFrame();
       for(const [el,o] of models){
+        if(o.userData.seat){
+          const seat=o.userData.seat, distant=Math.hypot(visitor.x-seat.x,visitor.z-seat.z)>1150;
+          o.geometry=seat.auditorium?auditoriumSeat:distant?loungeSeat:chairGeometry;
+          o.material=o.geometry===chairGeometry?(chairFinishes[rooms.indexOf(seat.room)]||chairMaterials):seatFinish;
+        }
         if(o.userData.wallDetail){
           const g=el.geometry, near=Math.hypot(visitor.x-g.x,visitor.z-g.z)<2100;
           o.userData.wallDetail.visible=near;
@@ -496,6 +506,8 @@ async function launch(){
     fill.intensity=night?3200:90000;fill.position.set(x,330,z-220);
     if(!reduced.matches)for(const [tree,o] of forest)if(o.userData.palm)o.rotation.z=.009*Math.sin(now*.00048+tree.z);
     waterUniform.clock.value=reduced.matches?0:now*.001;
+    const fade=v=>Math.min(1,Math.max(0,v));
+    globeUniform.daylight.value=night?0:fade((1500-Math.abs(x))/240)*fade((z+3950)/700)*fade((5550-z)/550);
     const mode=byId('outside').selectedIndex;globeUniform.shift.value=[0,.32,-.29][mode]||0;
     globeUniform.tint.value.set([0xffffff,0xffddba,0xc7e9ff][mode]||0xffffff);
     for(const [el,o] of models){

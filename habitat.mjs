@@ -1,0 +1,142 @@
+import * as T from './assets/engine/three.mjs';
+
+// Build each bay as a handful of instanced draws, including its frame, lights and planting.
+export function installHabitat(scene) {
+  const box=new T.BoxGeometry(1,1,1), drum=new T.CylinderGeometry(.5,.5,1,28);
+  const white=new T.MeshStandardMaterial({color:0xe0e6df,metalness:.35,roughness:.38});
+  const steel=new T.MeshStandardMaterial({color:0x54646b,metalness:.67,roughness:.35});
+  const soil=new T.MeshStandardMaterial({color:0x283d31,roughness:.96});
+  const aqua=new T.MeshBasicMaterial({color:0xbdf9ff});
+  const amber=new T.MeshBasicMaterial({color:0xffd59a});
+  const blue=new T.MeshBasicMaterial({color:0x629dfc});
+  const stage=new T.MeshStandardMaterial({color:0x263348,roughness:.85});
+  const upholstery=new T.MeshStandardMaterial({color:0x967c65,roughness:.92});
+  const leaves=new T.MeshStandardMaterial({color:0xffffff,side:T.DoubleSide,roughness:.82});
+  const glass=new T.MeshBasicMaterial({color:0xc2eef0,transparent:true,opacity:.10,depthWrite:false,side:T.DoubleSide});
+  const leaf=new T.BufferGeometry();
+  leaf.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.18,.36,.12,.18,.36,.12,0,.72,.32,0,.92,.60],3));
+  leaf.setIndex([0,1,2,1,3,2,1,4,3,3,4,2]);leaf.computeVertexNormals();
+  const obj=new T.Object3D(),up=new T.Vector3(0,1,0);
+  let seed=12345;
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  function bay(){
+    const batches=new Map();
+    function record(geo,mat,color){
+      let store=batches.get(mat);
+      if(!store)batches.set(mat,store=new Map());
+      if(!store.has(geo))store.set(geo,[]);
+      obj.updateMatrix();store.get(geo).push([obj.matrix.clone(),color]);
+    }
+    function place(geo,mat,x,y,z,w,h,d,turn=0,tilt=0,color){
+      obj.position.set(x,y,z);obj.rotation.set(0,turn,tilt,'YXZ');obj.scale.set(w,h,d);record(geo,mat,color);
+    }
+    function beam(a,b,w,d,mat){
+      const dir=new T.Vector3().subVectors(b,a);
+      obj.position.copy(a).addScaledVector(dir,.5);obj.scale.set(w,dir.length(),d);
+      obj.quaternion.setFromUnitVectors(up,dir.normalize());record(box,mat);
+    }
+    function fern(x,y,z,size){
+      const tint=[0x315b3b,0x487742,0x769649,0x28654d,0x94aa59][Math.floor(random()*5)];
+      for(let j=0;j<9;j++){
+        const angle=j*2.4+random()*.4,length=size*(.65+.5*random());
+        place(leaf,leaves,x,y,z,length,length,length,angle,(random()-.5)*.6,tint);
+      }
+    }
+    function finish(){
+      for(const [mat,groups] of batches)for(const [geo,items] of groups){
+        const mesh=new T.InstancedMesh(geo,mat,items.length);
+        items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);if(color!==undefined)mesh.setColorAt(i,new T.Color(color))});
+        mesh.computeBoundingSphere();scene.add(mesh);
+      }
+    }
+    return {place,beam,fern,finish};
+  }
+  function vault(width,z0,z1,spring,rise,count){
+    const skin=[],n=16,p=(j,z)=>{const t=j*Math.PI/n;return new T.Vector3(Math.cos(t)*width,spring+Math.sin(t)*rise,z)};
+    for(let i=0;i<count;i++){
+      const {place,beam,fern,finish}=bay(),za=z0+(z1-z0)*i/count,zb=z0+(z1-z0)*(i+1)/count;
+      for(let j=0;j<n;j++){
+        const a=p(j,za),b=p(j+1,za),c=p(j,zb),d=p(j+1,zb);
+        beam(a,b,21,37,white);
+        if(i===count-1)beam(c,d,21,37,white);
+        beam(a,c,7,7,steel);
+        if((i+j)%2)beam(a,d,5,5,white);else beam(b,c,5,5,white);
+        for(const v of [a,b,c,b,d,c])skin.push(v.x,v.y,v.z);
+      }
+      for(const side of [-1,1]){
+        const x=side*(width-70),z=(za+zb)/2,length=zb-za-18;
+        // The planted galleries project over the doors, leaving the deck and windows below clear.
+        place(box,white,x,spring-18,z,170,43,length);
+        place(box,aqua,x-side*86,spring-16,z,3,6,length*.92);
+        place(box,soil,x,spring+7,z,138,12,length*.97);
+        for(let k=0;k<14;k++)fern(x+(random()-.5)*75,spring+11,za+(k+.5)*length/14,55+random()*58);
+        beam(new T.Vector3(side*(width-10),325,za),new T.Vector3(side*(width-84),spring,za),38,39,white);
+        beam(new T.Vector3(side*(width-32),350,za-21),new T.Vector3(side*(width-90),spring-17,za-21),5,5,amber);
+      }
+      finish();
+    }
+    const roof=new T.BufferGeometry();roof.setAttribute('position',new T.Float32BufferAttribute(skin,3));scene.add(new T.Mesh(roof,glass));
+  }
+  vault(1360,-3900,3900,500,570,10);
+  vault(900,3900,5550,480,395,3);
+  for(const side of [-1,1])for(const z of [-3150,-120,1390,3160]){
+    const {place,fern,finish}=bay(),x=side*1090;
+    place(drum,white,x,15,z,310,30,640);place(drum,soil,x,31,z,291,8,615);
+    for(let i=0;i<46;i++){
+      const a=random()*Math.PI*2,r=Math.sqrt(random());
+      fern(x+126*r*Math.cos(a),34,z+272*r*Math.sin(a),44+random()*62);
+    }
+    const tableX=side*903;
+    place(drum,steel,tableX,22,z,71,42,93);
+    place(drum,white,tableX,46,z,109,9,142);
+    place(drum,amber,tableX,51,z,17,3,17);
+    finish();
+  }
+  // Window lounge with upholstered banquettes, an illuminated sill and a low table.
+  for(const side of [-1,1]){
+    const {place,finish}=bay(),x=1870,z=4730+side*292;
+    place(box,steel,x,13,z,340,22,90);
+    for(let i=-1;i<=1;i++){
+      place(box,upholstery,x+i*109,35,z,106,29,83);
+      place(box,upholstery,x+i*109,65,z+side*37,106,66,18);
+    }
+    place(box,amber,x,23,z-side*45,314,3,3);
+    place(drum,steel,x,20,4730+side*74,88,39,73);
+    place(drum,white,x,41,4730+side*74,124,8,96);finish();
+  }
+  const {place,finish}=bay();
+  for(let row=0;row<5;row++){
+    const x=1450+row*178,h=(5-row)*16;
+    for(const side of [-1,1]){
+      place(box,stage,x,h/2,-5040+side*330,178,h,490);
+      place(box,blue,x+88,h-4,-5040+side*330,3,5,490);
+    }
+  }
+  place(box,stage,2550,23,-5040,300,46,1160);
+  place(box,blue,2399,36,-5040,5,7,1150);
+  for(const side of [-1,1])for(const y of [280,410])
+    place(box,blue,1980,y,-5040+side*696,1450,4,5);
+  finish();
+}
+
+// One draw per distant chair or auditorium seat, with upholstery, armrests and pedestal.
+export function seatShell(cloth){
+  const unit=new T.BoxGeometry(1,1,1),pos=[],norm=[],colors=[];
+  function part(x,y,z,w,h,d,color,lean=0){
+    const tint=new T.Color(color),p=unit.attributes.position,n=unit.attributes.normal;
+    for(const i of unit.index.array){
+      const yy=p.getY(i)*h,zz=p.getZ(i)*d;
+      pos.push(x+p.getX(i)*w,y+yy*Math.cos(lean)-zz*Math.sin(lean),z+zz*Math.cos(lean)+yy*Math.sin(lean));
+      norm.push(n.getX(i),n.getY(i)*Math.cos(lean)-n.getZ(i)*Math.sin(lean),n.getZ(i)*Math.cos(lean)+n.getY(i)*Math.sin(lean));
+      colors.push(tint.r,tint.g,tint.b);
+    }
+  }
+  part(0,7,0,57,12,57,0x394246);part(0,24,0,26,26,28,0x59656b);
+  part(0,44,0,79,20,74,cloth);part(0,82,32,79,65,16,cloth,.10);
+  for(const x of [-43,43])part(x,57,0,10,24,66,0x3b474e);
+  const shape=new T.BufferGeometry();
+  shape.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  shape.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+  shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  return shape;
+}
