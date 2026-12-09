@@ -24,3 +24,22 @@ for(const p of path)walk(...p);
 for(const p of [...path].reverse())walk(...p);
 walk(-49,0);walk(-15.8,0);
 console.log('Walked all four classrooms, the concourse, and both theatre doors in both directions.');
+const T=await import('../assets/engine/three.mjs');
+const {addAcademy}=await import('../academy-deck.mjs');
+globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListener(){}}),createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+const scene=new T.Scene();
+assert.equal(addAcademy(scene,{capabilities:{getMaxAnisotropy:()=>8}}).length,4);
+const [floor,ceiling]=scene.children[0].children;
+function covers(mesh,x,z){
+  const g=mesh.geometry,p=g.attributes.position,indices=g.index.array;
+  for(let i=0;i<indices.length;i+=3){
+    const sides=[0,1,2].map(j=>{
+      const a=indices[i+j],b=indices[i+(j+1)%3];
+      return (p.getX(b)-p.getX(a))*(z-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(x-p.getX(a));
+    });
+    if(sides.every(v=>v>=-.00001)||sides.every(v=>v<=.00001))return true;
+  }
+  return false;
+}
+for(const mesh of [floor,ceiling])for(const [x,z] of [[-49,0],[-31,0],[-49,21],[18,62],...classrooms.map(r=>[r.x,r.z])])assert(covers(mesh,x,z),'Gap at '+[x,z]);
+console.log('Constructed the Academy with the bundled engine and checked floor and ceiling coverage in every room and passage.');

@@ -99,7 +99,9 @@ export function addAcademy(scene,renderer){
     const panel=new T.Mesh(new T.PlaneGeometry(4.18,2.28),new T.MeshBasicMaterial({color:0x172e36}));panel.position.z=.075;mount.add(panel);
     sign(title,mount.position.x-dx*.1,mount.position.z-dz*.1,angle);
     screens.push({room,mesh:panel});
-    const rim=new T.Mesh(new T.RingGeometry(3.84,3.90,96),light);rim.rotation.x=Math.PI/2;rim.position.set(x,3.80,z);root.add(rim);
+    const trim=new T.Shape();trim.absarc(0,0,3.9,0,Math.PI*2,false);
+    const opening=new T.Path();opening.absarc(0,0,3.84,0,Math.PI*2,true);trim.holes.push(opening);
+    const rim=new T.Mesh(new T.ShapeGeometry(trim,64),light);rim.rotation.x=Math.PI/2;rim.position.set(x,3.80,z);root.add(rim);
   }
   sign('Academy Rotunda',-37,0,Math.PI/2,3.2,3.21);
   sign('Grand Concourse',-49,18,Math.PI,3.2,3.21);

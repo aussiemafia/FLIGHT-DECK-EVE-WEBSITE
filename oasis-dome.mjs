@@ -182,7 +182,7 @@ async function open(){
   scene.add(new T.HemisphereLight(0xe0f3ff,0xb4a189,1.25));
   const sun=new T.DirectionalLight(0xffebc9,2.72);sun.position.set(-21,47,16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:.5,far:135});sun.shadow.camera.updateProjectionMatrix();
-  renderer.shadowMap.type=T.PCFSoftShadowMap;sun.shadow.radius=2.4;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
+  sun.shadow.radius=2.4;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
   const plantList=[];
   for(const [x,z] of [[0,0],...gardens]){
     for(let j=0;j<22;j++){
