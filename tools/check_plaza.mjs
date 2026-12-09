@@ -16,6 +16,6 @@ const {theatreSeats,theatreClear,theatreGround}=await import(pathToFileURL(proce
 for(let z=18.2;z<62;z+=.05){assert.equal(theatreClear(0,z),true);visitor.z=z;a.update()}
 assert.equal(globalThis.arrival,undefined);
 for(const b of theatreSeats){assert.equal(theatreClear(b.x,b.z),false);assert.equal(theatreGround(b.x,b.z),b.base)}
-Object.assign(visitor,{x:14.6,z:57.8});a.update();assert.equal(globalThis.arrival,'concourse.html#plaza-entry');
-const second={x:-14,z:0};const branch=installActivities(new T.Scene(),second,new Set());second.x=-16.4;branch.update();assert.equal(globalThis.arrival,'rotunda.html?entry=dome');
+Object.assign(visitor,{x:14.6,z:57.8});a.update();assert.equal(globalThis.arrival,undefined);
+const second={x:-14,z:0};const branch=installActivities(new T.Scene(),second,new Set());second.x=-16.4;branch.update();assert.equal(globalThis.arrival,undefined);
 console.log('Verified 8 benches, stand positions, 17 lessons and the continuous aisle to the auditorium screen past all 98 seats.');

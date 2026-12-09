@@ -1,3 +1,4 @@
+import {academySeats} from './academy-deck.mjs';
 import {theatreSeats} from './dome-theatre.mjs';
 import * as T from './assets/engine/three.mjs';
 
@@ -88,11 +89,12 @@ export function installActivities(scene,observer,keys){
   }
   const plaque=panel(academy,3.65,.48,0,3.18,1.53,1024,120);
   plaque.ctx.fillStyle='#132530';plaque.ctx.fillRect(0,0,1024,120);plaque.ctx.fillStyle='#d9ffff';plaque.ctx.font='600 74px system-ui';plaque.ctx.textAlign='center';plaque.ctx.fillText('ACADEMY ROTUNDA',512,85);plaque.texture.needsUpdate=true;
-  let seat=null,entry=null,active=null,choice=null,travelling=false;
+  let seat=null,entry=null,active=null,choice=null;
   function stand(){Object.assign(observer,entry);seat=null;keys.clear();update()}
   function sit(b){
     entry={...observer};seat=b;
     Object.assign(observer,{x:b.x,z:b.z,yaw:Math.atan2(-b.x,-b.z),pitch:.045});
+    if(Object.hasOwn(b,'yaw'))Object.assign(observer,{yaw:b.yaw,pitch:0});
     if(Object.hasOwn(b,'base'))Object.assign(observer,{yaw:Math.PI,pitch:.08});
     keys.clear();update();
   }
@@ -105,15 +107,14 @@ export function installActivities(scene,observer,keys){
     paint(s);update();
   }
   function update(){
-    if(!seat&&!travelling&&observer.x>14.4&&Math.abs(observer.z-57.8)<1.3){travelling=true;keys.clear();location.assign('concourse.html#plaza-entry');return}
-    if(!seat&&!travelling&&observer.x<=-16.3&&observer.x>-17.5&&Math.abs(observer.z)<1.72){travelling=true;keys.clear();location.assign('rotunda.html?entry=dome');return}
     let best=null,distance=Infinity;
-    if(!seat)for(const b of benches){
+    if(!seat&&!(observer.footY>.24))for(const b of benches){
       const d=Math.hypot(observer.x-b.x,observer.z-b.z);
       if(d<1.9&&d<distance){distance=d;best=b}
     }
+    if(!seat&&observer.x<-34)for(const b of academySeats){const d=Math.hypot(observer.x-b.x,observer.z-b.z);if(d<1.5&&d<distance){distance=d;best=b}}
     if(!seat&&observer.z>38)for(const b of theatreSeats){const d=Math.hypot(observer.x-b.x,observer.z-b.z);if(d<1.55&&d<distance){distance=d;best=b}}
-    active=seat?screens.find(s=>benches[s.bench]===seat):screens.find(s=>Math.hypot(observer.x-s.x,observer.z-s.z)<3.2);
+    active=seat?screens.find(s=>benches[s.bench]===seat):screens.find(s=>!(observer.footY>.24)&&Math.hypot(observer.x-s.x,observer.z-s.z)<3.2);
     choice=seat?stand:best?()=>sit(best):active?()=>choose(active,0):null;
     actions.hidden=!choice;primary.hidden=!seat&&!best;primary.textContent=seat?'Stand up · E':best?'Sit here · E':active?'Use lesson screen · E':'';
     next.hidden=switchLesson.hidden=!active;alt.hidden=!active||active.lessonIndex!==0||active.page!==currentLesson(active).length-1;

@@ -1,6 +1,8 @@
 import {domeCrew} from './dome-crew.mjs';
 import {addTheatre,theatreClear,theatreGround} from './dome-theatre.mjs';
-import {installDisplayControls} from './dome-displays.mjs';
+import {addAcademy,academyClear} from './academy-deck.mjs';
+import {addDomeLevels,domeStep} from './dome-levels.mjs';
+import {installDisplayControls,academyDisplays} from './dome-displays.mjs';
 import {cutPassage} from './passage-cut.mjs';
 import {stationSky} from './station-sky.mjs';
 import {installActivities,fixturesClear} from './dome-activities.mjs?v=48';
@@ -19,60 +21,39 @@ for(let i=0;i<8;i++){
   pavilion.push([23*Math.cos(a),-23*Math.sin(a)]);
   if(i!==6)gardens.push([14.4*Math.cos(b),-14.4*Math.sin(b)]);
 }
-for(let i=0;i<28;i++){const a=(i+.5)*TAU/28;bollards.push([8.1*Math.cos(a),-8.1*Math.sin(a)])}
-// A split-level arrival gallery descends on a broad staircase between the pavilions.
-const arrivalAngle=Math.PI/8,ax=Math.sin(arrivalAngle),az=Math.cos(arrivalAngle);
-function landing(x,z){
-  if(z>35.5)return theatreGround(x,z);
-  const along=x*ax+z*az,across=x*az-z*ax;
-  if(Math.abs(across)>2.18||along<17||along>33.8)return 0;
-  return Math.min(5.4,.15*(1+Math.floor((along-17)/.36)));
-}
-function arrivalGallery(){
-  const group=new T.Group();group.rotation.y=arrivalAngle;
-  const ceramic=new T.MeshStandardMaterial({color:0xbfc8c8,roughness:.47,metalness:.14});
-  const bronze=new T.MeshStandardMaterial({color:0x8e7862,metalness:.7,roughness:.4});
-  const luminous=new T.MeshBasicMaterial({color:0xffdea0});
-  function slab(width,height,length,x,y,z,material,tilt=0){
-    const m=new T.Mesh(new T.BoxGeometry(width,height,length),material);
-    m.position.set(x,y,z);m.rotation.x=tilt;m.castShadow=true;m.receiveShadow=true;group.add(m);
-  }
-  const steps=new T.InstancedMesh(new T.BoxGeometry(4.36,1,.36),ceramic,36);
-  const posts=new T.InstancedMesh(new T.CylinderGeometry(.035,.045,.98,10),bronze,28),o=new T.Object3D();
-  for(let i=0;i<36;i++){
-    const h=.15*(i+1);o.position.set(0,h/2,17+(i+.5)*.36);o.scale.set(1,h,1);o.updateMatrix();steps.setMatrixAt(i,o.matrix);
-  }
-  steps.receiveShadow=steps.castShadow=true;group.add(steps);
-  slab(4.36,5.4,3.84,0,2.7,31.88,ceramic);
-  let k=0;o.scale.set(1,1,1);
-  for(const side of [-1,1]){
-    for(let i=0;i<14;i++){
-      const z=17.12+i*1.22;
-      const h=z<29.96?.15*(1+Math.floor((z-17)/.36)):5.4;
-      o.position.set(side*2.13,h+.49,z);o.updateMatrix();posts.setMatrixAt(k++,o.matrix);
+const clearedPosts=[];
+for(let i=0;i<28;i++){const a=(i+.5)*TAU/28;const x=8.1*Math.cos(a),z=-8.1*Math.sin(a);
+  const gateway=z>0&&(Math.abs(x)<2||Math.abs(x*Math.cos(Math.PI/8)-z*Math.sin(Math.PI/8))<1.6)||x<0&&Math.abs(z)<2;
+  (gateway?clearedPosts:bollards).push([x,z])}
+let crewClear=()=>true;
+observer.footY=0;
+function landing(x,z){return z>35.5?theatreGround(x,z):0}
+function stepTo(x,z){
+  const level=Math.hypot(x,z)<35.6?domeStep(x,z,observer.footY):null;
+  const height=level?level.height:landing(x,z);
+  if((level&&!level.clear)||Math.abs(height-observer.footY)>.24||!crewClear(x,z,height))return;
+  if(!level){
+    if(!fixturesClear(x,z))return;
+    if(!academyClear(x,z)){
+      const atDoor=(x>=-16.4&&x<=-16&&Math.abs(z)<1.7)||(x>=15&&x<=15.23&&Math.abs(z-57.8)<1.28);
+      if(!atDoor&&academyClear(observer.x,observer.z))return;
+      if(x<=-16.3&&Math.abs(z)<2.65||x>15.15&&z>55)return;
+      const theatre=theatreClear(x,z);
+      if(theatre===false)return;
+      if(theatre===null){
+        const r=Math.hypot(x,z);
+        if(r>33.65||r<6.99||pavilion.some(([a,b])=>Math.hypot(x-a,z-b)<3.84)||
+          gardens.some(([a,b])=>Math.hypot(x-a,z-b)<2.8)||bollards.some(([a,b])=>Math.hypot(x-a,z-b)<.41))return;
+      }
     }
-    const slope=-Math.atan2(5.4,12.96),len=Math.hypot(5.4,12.96);
-    slab(.1,.08,len,side*2.13,3.75,23.48,bronze,slope);
-    slab(.025,.022,len,side*2.06,3.72,23.48,luminous,slope);
-    slab(.1,.08,3.84,side*2.13,6.43,31.88,bronze);
   }
-  group.add(posts);return group;
-}
-function accessible(x,z){
-  const r=Math.hypot(x,z);
-  if(Math.abs(landing(x,z)-landing(observer.x,observer.z))>.24)return false;
-  if(!fixturesClear(x,z))return false;
-  const theatre=theatreClear(x,z);if(theatre!==null)return theatre;
-  if(r>33.65||r<6.99)return false;
-  if(pavilion.some(([a,b])=>Math.hypot(x-a,z-b)<3.84))return false;
-  if(gardens.some(([a,b])=>Math.hypot(x-a,z-b)<2.80))return false;
-  return !bollards.some(([a,b])=>Math.hypot(x-a,z-b)<.41);
+  observer.x=x;observer.z=z;observer.footY=height;
 }
 function move(dx,dz){
   const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.10));
   for(let i=0;i<count;i++){
-    if(accessible(observer.x+dx/count,observer.z))observer.x+=dx/count;
-    if(accessible(observer.x,observer.z+dz/count))observer.z+=dz/count;
+    stepTo(observer.x+dx/count,observer.z);
+    stepTo(observer.x,observer.z+dz/count);
   }
 }
 function look(dx,dy){
@@ -82,7 +63,7 @@ world.onpointerdown=e=>{world.focus();drag=[e.clientX,e.clientY];world.setPointe
 world.onpointermove=e=>{if(drag){look(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}};
 world.onlostpointercapture=()=>drag=null;
 const supported=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft','ShiftLeft','ShiftRight'];
-window.addEventListener('keydown',e=>{if(supported.includes(e.code)){e.preventDefault();keys.add(e.code)}});
+window.addEventListener('keydown',e=>{if(!e.composedPath().some(el=>el.matches?.('input,textarea,select,[contenteditable=true]'))&&supported.includes(e.code)){e.preventDefault();keys.add(e.code)}});
 window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
 for(const b of document.querySelectorAll('[data-key]')){
   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)};
@@ -97,9 +78,9 @@ async function readRotunda(){
   const doc=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,length)));
   const group=new T.Group(),loader=new T.TextureLoader();
   const finishes={};
-  for(const [key,file] of Object.entries({stone:'ivory-marble.webp',metal:'satin-panel.webp',bark:'maple-bark.webp'})){
+  for(const [key,file] of Object.entries({stone:'ivory-marble.webp',metal:'bulkhead-2k.webp',bark:'maple-bark.webp'})){
     const map=loader.load('assets/'+file);map.wrapS=map.wrapT=T.RepeatWrapping;
-    map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;finishes[key]=map;
+    map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;finishes[key]=map;
   }
   function attr(index){
     const a=doc.accessors[index],v=doc.bufferViews[a.bufferView],n=a.type==='VEC3'?3:1;
@@ -110,12 +91,27 @@ async function readRotunda(){
   for(const prim of doc.meshes[0].primitives){
     const g=new T.BufferGeometry(),desc=doc.materials[prim.material],p=desc.pbrMetallicRoughness,name=desc.name;
     g.setAttribute('position',attr(prim.attributes.POSITION));g.setAttribute('normal',attr(prim.attributes.NORMAL));g.setIndex(attr(prim.indices));
-    if(!name.startsWith('Leaf ')&&!['Ironbark','Overhead glass','Planting earth'].includes(name)&&!name.startsWith('Limestone'))cutPassage(g,T);
+    if(['Brushed titanium','Inlaid graphite'].includes(name)||name.endsWith(' light')){
+      const vertices=g.attributes.position,indices=g.index.array,kept=[];
+      for(let i=0;i<indices.length;i+=3){
+        const id=indices[i],x=vertices.getX(id),z=vertices.getZ(id),y=vertices.getY(id);
+        if(y>=0&&y<.76&&x*x+z*z>60&&x*x+z*z<71&&clearedPosts.some(([a,b])=>Math.abs(x-a)<.25&&Math.abs(z-b)<.25))continue;
+        kept.push(id,indices[i+1],indices[i+2]);
+      }
+      g.setIndex(kept);
+    }
+    if(!name.startsWith('Leaf ')&&!['Ironbark','Overhead glass','Planting earth'].includes(name)){
+      cutPassage(g,T);
+      g.computeBoundingBox();
+      if(g.boundingBox.min.x < -17 && g.boundingBox.max.z > -2.12 && g.boundingBox.min.z < 2.12){
+        g.rotateY(Math.PI/2);cutPassage(g,T);g.rotateY(-Math.PI/2);
+      }
+    }
     const glass=name==='Overhead glass',glow=name.endsWith(' light');
     const base=new T.Color(...p.baseColorFactor.slice(0,3));
     const mat=new T.MeshStandardMaterial({color:base,roughness:p.roughnessFactor,metalness:p.metallicFactor,side:T.DoubleSide,
       transparent:glass,opacity:glass?.105:1,depthWrite:!glass,emissive:glow?base:0,emissiveIntensity:glow?1.25:0});
-    const finish=name.startsWith('Limestone')?'stone':name==='Ironbark'?'bark':['Brushed titanium','Recessed basalt'].includes(name)?'metal':null;
+    const finish=name.startsWith('Limestone')?'stone':name==='Ironbark'?'bark':['Brushed titanium','Recessed basalt','Inner cabin lining'].includes(name)?'metal':null;
     mat.forceSinglePass=glass;
     if(finish){
       const pos=g.attributes.position,norm=g.attributes.normal,uv=new Float32Array(pos.count*2);
@@ -153,8 +149,8 @@ function enterWithMusic(e){
 }
 window.addEventListener('pointerdown',enterWithMusic);window.addEventListener('keydown',enterWithMusic);
 async function open(){
-  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
-  const idealRatio=()=>Math.min(devicePixelRatio,1.35,Math.sqrt(1550000/(innerWidth*innerHeight)));
+  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  const idealRatio=()=>Math.min(devicePixelRatio,2,Math.max(1,Math.sqrt(4200000/(innerWidth*innerHeight))));
   renderer.setPixelRatio(idealRatio());renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
@@ -163,7 +159,8 @@ async function open(){
   const [model,sky]=await Promise.all([readRotunda(),new T.TextureLoader().loadAsync('assets/celestial-panorama.webp')]);
   sky.colorSpace=T.SRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;
   scene.background=sky;scene.backgroundIntensity=.81;scene.environment=sky;scene.environmentIntensity=.43;
-  scene.add(model,arrivalGallery());
+  scene.add(model);addDomeLevels(scene);
+  const classrooms=addAcademy(scene,renderer);
   const starfield=stationSky(scene,650);
   // Broad contact shadows provide diffuse occlusion under the galleries, in addition
   // to the directional shadows from the sun and the dome struts.
@@ -178,12 +175,14 @@ async function open(){
   scene.add(contacts);
   const theatreScreen=addTheatre(scene);
   const activities=installActivities(scene,observer,keys);
-  const drawCrew=domeCrew(scene,observer,activities,landing);
+  const drawCrew=domeCrew(scene,observer,activities,()=>activities.theatreSeat?landing(observer.x,observer.z):observer.footY);
+  crewClear=drawCrew.clear;
+  const projectAcademy=academyDisplays(T,camera,classrooms);
   const projectControls=installDisplayControls(T,scene,camera,activities,theatreScreen);
   scene.add(new T.HemisphereLight(0xe0f3ff,0xb4a189,1.25));
   const sun=new T.DirectionalLight(0xffebc9,2.72);sun.position.set(-21,47,16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:.5,far:135});sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.radius=2.4;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
+  renderer.shadowMap.type=T.PCFSoftShadowMap;sun.shadow.radius=2.4;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
   const plantList=[];
   for(const [x,z] of [[0,0],...gardens]){
     for(let j=0;j<22;j++){
@@ -206,14 +205,14 @@ async function open(){
     const c=Math.cos(observer.yaw),s=Math.sin(observer.yaw);
     if(!activities.seated)move((side*c-forward*s)*step,(-forward*c-side*s)*step);
     activities.update();
-    camera.position.set(observer.x,(activities.theatreSeat?1.21:activities.seated?1.16:1.68)+landing(observer.x,observer.z),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
+    camera.position.set(observer.x,(activities.theatreSeat?1.21:activities.seated?1.16:1.68)+(activities.theatreSeat?landing(observer.x,observer.z):observer.footY),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
     plants(observer.x,observer.z);
-    drawCrew(t);projectControls();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
+    drawCrew(t);projectControls();projectAcademy();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
     if(!t0){t0=t;frames=0}
     if(t-t0>2000&&frames>=4){
       const fps=1000*frames/(t-t0);
       document.querySelector('#measure').textContent=Math.round(fps)+' FPS';
-      const floor=Math.min(.8,Math.sqrt(430000/(innerWidth*innerHeight)));
+      const floor=Math.min(devicePixelRatio,1);
       if(fps<25&&ratio>floor){ratio=Math.max(floor,ratio*.83);renderer.setPixelRatio(ratio)}
       else if(fps>48&&ratio<idealRatio()){ratio=Math.min(idealRatio(),ratio*1.04);renderer.setPixelRatio(ratio)}
       frames=0;t0=t;

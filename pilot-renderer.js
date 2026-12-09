@@ -16,6 +16,14 @@ function motionFor(body){
   return motionLibrary.get(body)
 }
 function uniformFor(actor){return [actor.p.body==='male'?'male':'female',actor.p.uniform==='tribal'?'tribal':'imperial',Math.min(5,Math.max(0,Math.round(actor.p.tone)||0))].join('-')}
+// The packed Rocketbox poses were reflected into station coordinates during export.
+function orientPilotFaces(indices){
+  for(let face=0;face<indices.length;face+=3){
+    const second=indices[face+1];
+    indices[face+1]=indices[face+2];
+    indices[face+2]=second;
+  }
+}
 async function loadUniform(key){
   if(uniformModels.has(key))return;
   uniformModels.set(key,null);
@@ -24,6 +32,7 @@ async function loadUniform(key){
     image.src=base+body+'-'+suit+'.webp?v=tailoring15';mask.src=base+body+'-skin.webp';surface.src=base+body+'-surface.webp';
     const [buf,,motions]=await Promise.all([fetch(base+key.split('-')[0]+'.mesh').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}),image.decode(),motionFor(body),mask.decode(),surface.decode()]);
     const [count,ic,frames]=new Uint32Array(buf,0,3),indices=new Uint16Array(buf,12,ic),off=12+ic*2;
+    orientPilotFaces(indices);
     const uv=new Uint16Array(buf,off,count*2),mesh=new Int16Array(buf,off+count*4);
     const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);
     const motion=motions,headPoints=[],neck=[],top=Math.max(...Array.from({length:count},(_,i)=>mesh[10*count*3+i*3+1]));
