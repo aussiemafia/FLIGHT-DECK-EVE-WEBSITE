@@ -2,6 +2,7 @@
 (()=>{
   const popup=byId('media-browser'),query=byId('media-query'),results=byId('media-results'),web=byId('search-youtube');
   const collection=[
+    ...[2160,1440,1080].map(height=>['Stellar survey · '+height+'p','cinema · space','file',window.screeningQuality.path(height)]),
     ['Equinox · EVE Online','industry, nullsec, sovereignty','yt','LJuh14jJxEU'],
     ['Havoc · EVE Online','pirates, factions, combat','yt','foz5YeLTe3M'],
     ['This is EVE','fleets, pilots, New Eden','yt','e2X1MIR1KMs'],

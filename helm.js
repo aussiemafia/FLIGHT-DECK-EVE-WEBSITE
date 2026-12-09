@@ -42,7 +42,7 @@
   face('auditorium-wall',2100,1050,4490,-525,centreZ,-90);
   const display=face('simulation theatre-screen',1810,760,screenX,-487,centreZ,-90);
   const film=document.createElement('video');film.loop=true;film.muted=true;film.playsInline=true;film.preload='metadata';
-  const films=['orbital-dawn','fortizar','transit','crystal','ore'];let movie=0,paused=false;film.src='assets/exhibits/orbital-dawn.mp4';display.append(film);
+  const films=['stellar-survey-'+window.screeningQuality.height,'fortizar','transit','crystal','ore'];let movie=0,paused=false;film.src=window.screeningQuality.path(window.screeningQuality.height);display.append(film);
   // One footprint drives the tier meshes, fallback surfaces and visitor height.
   const platforms=[];
   function platform(x0,x1,halfWidth,height){

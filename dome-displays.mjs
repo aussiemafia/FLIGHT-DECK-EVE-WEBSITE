@@ -17,9 +17,12 @@ export function installDisplayControls(T,scene,camera,activities,theatreScreen){
  const pad=document.createElement('station-keypad');pad.className='dome-door-pad';pad.setAttribute('aria-label','Screening theatre keypad');cameraLayer.append(pad);
  const movie=document.createElement('section');movie.className='theatre-projection';cameraLayer.append(movie);
  const glass=document.createElement('div'),controls=document.createElement('nav');
- const film=document.createElement('video');film.src='assets/exhibits/orbital-dawn.mp4';film.muted=true;film.loop=true;film.playsInline=true;film.preload='metadata';film.controls=true;
+ const film=document.createElement('video');film.src=window.screeningQuality.path(window.screeningQuality.height);film.muted=true;film.loop=true;film.playsInline=true;film.preload='metadata';film.controls=true;
  glass.append(film);movie.append(glass,controls);
+ window.screeningQuality.controls(film,controls);
+ const format=document.createElement('span');format.className='film-format';film.addEventListener('loadedmetadata',()=>{format.textContent=film.videoWidth+' × '+film.videoHeight});controls.append(format);
  function control(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;controls.append(b)}
+ control('Cinema view',()=>{if(document.fullscreenElement)document.exitFullscreen();else (glass.querySelector('subject-screen')||glass.querySelector('iframe')||film).requestFullscreen?.().catch(()=>{})});
  control('My subject',()=>{film.pause();const p=window.openSubjectScreen(glass);p.addEventListener('screenclose',()=>film.play().catch(()=>{}))});
  let family=null;
  function admit(){
@@ -38,7 +41,7 @@ export function installDisplayControls(T,scene,camera,activities,theatreScreen){
    movie.hidden=camera.position.z<12||camera.position.z>63||(camera.position.z<35.6&&Math.abs(camera.position.x)>2.08);
    if(!movie.hidden){
      m.multiplyMatrices(camera.matrixWorldInverse,theatreScreen.matrixWorld).premultiply(mirror).multiply(mirror);
-     const a=m.elements.slice();for(let j=0;j<12;j++)if(j%4!==3)a[j]*=100*17.2/1280;
+     const a=m.elements.slice();for(let j=0;j<12;j++)if(j%4!==3)a[j]*=100*17.2/3840;
      for(let j=12;j<15;j++)a[j]*=100;
      movie.style.transform='translateZ('+f+'px) matrix3d('+a.join(',')+') translate(-50%,-50%)';
      if(!family&&film.isConnected&&film.paused&&!glass.querySelector('subject-screen')&&!film.dataset.started){film.dataset.started='1';film.play().catch(()=>{})}

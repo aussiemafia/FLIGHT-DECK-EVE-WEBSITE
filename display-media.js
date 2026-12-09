@@ -19,6 +19,7 @@ class SubjectScreen extends HTMLElement{
      let player;
      if(/\.(mp4|webm|ogv|mp3|ogg|m4a|wav)$/i.test(u.pathname)){
        player=document.createElement('video');player.controls=true;player.playsInline=true;player.src=u.href;
+       player.onloadedmetadata=()=>{if(player.videoWidth)status.textContent=player.videoWidth+' × '+player.videoHeight+' · Source resolution'};
        player.onerror=()=>status.textContent='This media could not play here. Open the source to check it.';
        player.play().catch(()=>{});status.textContent='';
      }else{
