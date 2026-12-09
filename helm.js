@@ -32,16 +32,31 @@
   }
   curvedRoomEnds(1,2800,-5040,710,510,265);
   const cinemaDoor=makeDoor(1170,-5040,-90,'Screening theatre','#edc991');
-  face('chamber-floor',1630,1420,1985,0,-5040,0,90);face('chamber-lid',1630,1420,1985,-510,-5040,0,90);
+  face('chamber-floor',1630,1420,1985,0,-5040,0,90);face('theatre-roof',1630,1420,1985,-510,-5040,0,90);
   for(const s of [-1,1])face('city-wall',1365,510,1852.5,-255,-5040+s*710,s===1?180:0);
   face('city-wall',890,510,2800,-255,-5040,-90);
   const display=face('simulation theatre-screen',1180,385,2660,-270,-5040,-90);
   const film=document.createElement('video');film.loop=true;film.muted=true;film.playsInline=true;film.preload='metadata';
   const films=['fortizar','transit','crystal','ore'];let movie=0,paused=false;film.src='assets/exhibits/fortizar.mp4';display.append(film);
+  // One footprint drives the tier meshes, fallback surfaces and visitor height.
+  const platforms=[];
+  function platform(x0,x1,halfWidth,height){
+    platforms.push({x0,x1,halfWidth,height});
+    const x=(x0+x1)/2, z=-5040;
+    face('theatre-tread',x1-x0,2*halfWidth,x,-height,z,0,90);
+    for(const side of [-1,1]){
+      face('theatre-riser',x1-x0,height,x,-height/2,z+side*halfWidth,side>0?0:180);
+      face('theatre-riser',2*halfWidth,height,side>0?x1:x0,-height/2,z,side*90);
+    }
+  }
+  for(let step=0;step<4;step++)platform(1233+step*32,1265+step*32,122,(step+1)*16);
+  for(let row=0;row<5;row++)platform(1361+row*178,1539+row*178,575,(5-row)*16);
+  platform(2336,2368,145,15);
+  platform(2368,2400,145,30);
+  platform(2400,2700,590,46);
   function floorHeight(x,z){
-    const offset=Math.abs(z+5040);
-    if(offset>=85&&offset<=575&&x>=1361&&x<2251)return (5-Math.floor((x-1361)/178))*16;
-    return x>=2400&&x<=2700&&offset<=580?46:0;
+    if(x<1233||x>=2700||Math.abs(z+5040)>590)return 0;
+    return platforms.find(p=>x>=p.x0&&x<p.x1&&Math.abs(z+5040)<=p.halfWidth)?.height||0;
   }
   for(let row=0;row<5;row++)for(const side of [-1,1])for(const offset of [160,305,450]){
     const x=1450+row*178,z=-5040+side*(offset+(row%2)*28);
@@ -50,7 +65,7 @@
   window.theatreScreen=display;window.theatreDoor=cinemaDoor;
   const toggle={name:'Play or pause screening',action:()=>{if(window.stationCinema){window.stationCinema.toggle();return}paused=!paused;if(paused)film.pause();else film.play().catch(()=>{})}};
   interactive.set(display,{name:'Screening theatre · Screen media',media:true,action:()=>window.stationMediaMenu?.(display,null)});
-  const console=textFace('console',230,72,2615,-105,-4470,-90,'Next screening');
+  const console=textFace('console',230,72,2470,-134,-4348,180,'Next screening');
   interactive.set(console,{name:'Next screening',action:()=>{if(window.stationCinema){window.stationCinema.next();return}movie=(movie+1)%films.length;film.src='assets/exhibits/'+films[movie]+'.mp4';paused=false;film.play().catch(()=>{})}});
   function inCinema(){return visitor.x>1170&&Math.abs(visitor.z+5040)<710}
   setInterval(()=>{if(!inCinema()||document.hidden)film.pause();else if(!paused&&film.paused)film.play().catch(()=>{})},600);
@@ -62,11 +77,12 @@
   }
   byId('main-bridge').onclick=go;
   const link=document.createElement('button');link.textContent='Flight bridge';link.onclick=()=>{menu.close();go()};byId('destinations').prepend(link);
-  window.liveHelm={go,inCinema,floorHeight,clear:(x,z)=>{
+  window.liveHelm={go,inCinema,floorHeight,platforms,clear:(x,z)=>{
     if(x>1120){
       if(z<-5725||z>-4355||x>2760)return false;
       if(x<1210)return Math.abs(z+5040)<178&&passageOpen(cinemaDoor,x,z);
-      return true;
+      if(Math.abs(floorHeight(x,z)-floorHeight(visitor.x,visitor.z))>20)return false;
+      return x<2655;
     }
     if(Math.abs(x)<845&&Math.abs(z-helmCurve(x)+48)<83)return false;
     return z>top+50&&x>-1120&&(z<-3945||Math.abs(x)<175&&passageOpen(gates[0].door,x,z));

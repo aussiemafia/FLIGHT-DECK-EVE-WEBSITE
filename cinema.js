@@ -1,9 +1,10 @@
 'use strict';
 (()=>{
   const titles=[['Equinox','LJuh14jJxEU'],['Havoc','foz5YeLTe3M'],['This is EVE','e2X1MIR1KMs']];
-  const bar=document.createElement('div');bar.id='cinema-controls';bar.hidden=true;
+  const bar=document.createElement('details');bar.id='cinema-controls';bar.hidden=true;
   const name=document.createElement('span'),previous=document.createElement('button'),play=document.createElement('button'),next=document.createElement('button'),link=document.createElement('a');
-  previous.textContent='Previous';play.textContent='Play film';next.textContent='Next';link.textContent='YouTube';link.target='_blank';link.rel='noopener';bar.append(name,previous,play,next,link);document.body.append(bar);const browse=document.createElement('button');browse.textContent='Screen media';bar.append(browse);
+  previous.textContent='Previous';play.textContent='Play film';next.textContent='Next';link.textContent='YouTube';link.target='_blank';link.rel='noopener';const summary=document.createElement('summary');summary.textContent='Film controls';
+  bar.append(summary,name,previous,play,next,link);document.body.append(bar);const browse=document.createElement('button');browse.textContent='Screen media';bar.append(browse);
   let anchor=window.theatreScreen,external=null,customTitle='',direct=false;
   browse.onclick=()=>window.stationMediaMenu?.(anchor,anchor===window.theatreScreen?null:currentRoom);
   const screen=document.createElement('div');screen.className='in-glass-player';screen.hidden=true;

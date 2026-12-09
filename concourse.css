@@ -105,3 +105,12 @@ header{z-index:8}header nav{pointer-events:auto}
 .terrace-slab{background:#625d52 url('assets/ivory-marble.webp') center/680px}
 
 .inset-garden{border-radius:50%;border:5px solid #888b7f;background:radial-gradient(ellipse at 38% 42%,#405734,#262f20 58%,#483e2e);box-sizing:border-box}
+
+.theatre-tread{background:#29374b;border-inline:2px solid #547295}.theatre-riser{background:#192537;border-top:2px solid #749ebc}
+
+.theatre-roof{background:#38435a}
+body #cinema-controls{left:auto;right:1rem;bottom:6rem;transform:none;max-width:min(26rem,90vw);flex-wrap:wrap}
+body #cinema-controls:not([open]){display:block}
+body #cinema-controls:not([open])>:not(summary),body #cinema-controls[hidden]{display:none}
+#cinema-controls summary{cursor:pointer}
+#cinema-controls[open] summary{width:100%}

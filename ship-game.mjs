@@ -1,4 +1,4 @@
-import {installHabitat} from './habitat.mjs?v=botany43';
+import {installHabitat} from './habitat.mjs?v=theatre44';
 import {buildSeat} from './upholstery.mjs?v=lounges41';
 import {loadAlcove} from './alcove.mjs?v=walk39';
 import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=botany43';
@@ -22,13 +22,39 @@ async function launch(){
   const seatFinish=new T.MeshStandardMaterial({vertexColors:true,roughness:.80,side:T.DoubleSide});
   const textures=new Map(),owned=new Map(),models=new Map(),pilots=new Map(),forest=new Map();
   function tex(url){if(!textures.has(url)){const t=loader.load(url);t.colorSpace=T.SRGBColorSpace;t.anisotropy=Math.min(12,render.capabilities.getMaxAnisotropy());textures.set(url,t)}return textures.get(url)}
+  const theatreSeats=chairs.filter(seat=>seat.auditorium);
+  const seatBatches=[auditoriumSeat,distantTheatre].map(geometry=>{
+    const mesh=new T.InstancedMesh(geometry,seatFinish,theatreSeats.length);
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere.center.set(1800,85,-5040);
+    mesh.boundingSphere.radius=950;
+    mesh.count=0;scene.add(mesh);return mesh;
+  });
+  const chairPose=new T.Object3D();
+  function updateTheatreSeats(){
+    for(const batch of seatBatches)batch.count=0;
+    for(const seat of theatreSeats){
+      const distance=Math.hypot(visitor.x-seat.x,visitor.z-seat.z);
+      if(seat===seated||seat.node.hidden||distance>3650)continue;
+      const batch=seatBatches[distance>1150?1:0];
+      chairPose.position.set(seat.x,seat.base,seat.z);
+      chairPose.rotation.y=-seat.facing;chairPose.updateMatrix();
+      batch.setMatrixAt(batch.count++,chairPose.matrix);
+    }
+    for(const batch of seatBatches)batch.instanceMatrix.needsUpdate=true;
+  }
   const panorama=await loader.loadAsync('assets/celestial-panorama.webp');
-  panorama.colorSpace=T.SRGBColorSpace;panorama.mapping=T.EquirectangularReflectionMapping;
+  panorama.colorSpace=T.SRGBColorSpace;panorama.wrapS=T.RepeatWrapping;panorama.mapping=T.EquirectangularReflectionMapping;
   scene.environment=panorama;scene.environmentIntensity=.89;
   const globeUniform={pano:{value:panorama},shift:{value:0},daylight:{value:0},tint:{value:new T.Color(1,1,1)}};
+  const sampleSky=`vec3 sampleSky(sampler2D atlas,vec2 uv){
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+    return textureGrad(atlas,uv,dx,dy).rgb;
+  }`;
   const skyMat=new T.ShaderMaterial({uniforms:globeUniform,side:T.DoubleSide,depthWrite:true,
     vertexShader:'varying vec3 dir;void main(){vec4 p=modelMatrix*vec4(position,1.);dir=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:'uniform sampler2D pano;uniform float shift;uniform float daylight;uniform vec3 tint;varying vec3 dir;void main(){vec3 d=normalize(dir);vec2 uv=vec2(fract(.5+atan(d.x,-d.z)/6.2831853+shift),.5+asin(d.y)/3.14159265);vec3 space=texture2D(pano,uv).rgb*tint;vec3 day=mix(vec3(.82,.93,.94),vec3(.19,.54,.77),smoothstep(0.,.85,d.y));day+=vec3(.95,.83,.57)*pow(max(dot(d,normalize(vec3(-.4,.66,-.57))),0.),48.);gl_FragColor=vec4(mix(space,day,daylight),1.);\n#include <colorspace_fragment>\n}'});
+    fragmentShader:sampleSky+'uniform sampler2D pano;uniform float shift;uniform float daylight;uniform vec3 tint;varying vec3 dir;void main(){vec3 d=normalize(dir);vec2 uv=vec2(fract(.5+atan(d.x,-d.z)/6.2831853+shift),.5+asin(d.y)/3.14159265);vec3 space=sampleSky(pano,uv)*tint;vec3 day=mix(vec3(.82,.93,.94),vec3(.19,.54,.77),smoothstep(0.,.85,d.y));day+=vec3(.95,.83,.57)*pow(max(dot(d,normalize(vec3(-.4,.66,-.57))),0.),48.);gl_FragColor=vec4(mix(space,day,daylight),1.);\n#include <colorspace_fragment>\n}'});
   const firmament=new T.Mesh(new T.SphereGeometry(52000,60,32),skyMat);firmament.frustumCulled=false;scene.add(firmament);
   function physical(color,metalness,roughness,more={}){
     return new T.MeshPhysicalMaterial({color,metalness,roughness,side:T.DoubleSide,...more});
@@ -194,7 +220,7 @@ async function launch(){
   }
   const waterUniform={clock:{value:0},pano:{value:panorama},shift:globeUniform.shift};
   const water=new T.ShaderMaterial({uniforms:waterUniform,side:T.DoubleSide,vertexShader:'varying vec3 wp;varying vec2 vuv;void main(){vec4 p=modelMatrix*vec4(position,1.);wp=p.xyz;vuv=uv;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:'varying vec3 wp;varying vec2 vuv;uniform sampler2D pano;uniform float clock,shift;void main(){vec2 p=wp.xz;float a=sin(p.x*.039+clock)*.018+cos(p.y*.047-clock*.8)*.016;float b=cos((p.x+p.y)*.028+clock*1.2)*.024;vec3 v=normalize(wp-cameraPosition);vec3 n=normalize(vec3(a,1.,b));vec3 r=reflect(v,n);vec2 uv=vec2(fract(.5+atan(r.x,-r.z)/6.283185+shift),.5+asin(r.y)/3.141593);vec3 sky=texture2D(pano,uv).rgb;float fres=pow(1.-abs(dot(v,n)),2.);gl_FragColor=vec4(mix(vec3(.018,.094,.092),sky,.23+.72*fres)+pow(max(0.,dot(r,normalize(vec3(-.4,.27,-.8)))),44.)*vec3(1.,.69,.32),1.);\n#include <colorspace_fragment>\n}'});
+    fragmentShader:sampleSky+'varying vec3 wp;varying vec2 vuv;uniform sampler2D pano;uniform float clock,shift;void main(){vec2 p=wp.xz;float a=sin(p.x*.039+clock)*.018+cos(p.y*.047-clock*.8)*.016;float b=cos((p.x+p.y)*.028+clock*1.2)*.024;vec3 v=normalize(wp-cameraPosition);vec3 n=normalize(vec3(a,1.,b));vec3 r=reflect(v,n);vec2 uv=vec2(fract(.5+atan(r.x,-r.z)/6.283185+shift),.5+asin(r.y)/3.141593);vec3 sky=sampleSky(pano,uv);float fres=pow(1.-abs(dot(v,n)),2.);gl_FragColor=vec4(mix(vec3(.018,.094,.092),sky,.23+.72*fres)+pow(max(0.,dot(r,normalize(vec3(-.4,.27,-.8)))),44.)*vec3(1.,.69,.32),1.);\n#include <colorspace_fragment>\n}'});
   const [stewardRig,alcove,shell]=await Promise.all([loadStewardParts(),loadAlcove(),loadAlcove('assets/interior/promenade.glb')]);
   const stewardFinishes=[physical(0xf6f2e6,.47,.21,{clearcoat:.9,clearcoatRoughness:.13}),physical(0xd5aa58,.88,.20,{clearcoat:.55}),physical(0x262d30,.42,.37),physical(0x192b32,.71,.115,{clearcoat:.95})];
   const bedSoil=new T.MeshStandardMaterial({color:0x302c21,roughness:1,side:T.DoubleSide});
@@ -215,10 +241,11 @@ async function launch(){
   function make(el){
     const g=el.geometry,k=el.classList,w=g.w,h=g.h;
     if(k.contains('promenade-shell')&&g.x===0&&g.z>-3900&&g.z<5550)return;
+    if(k.contains('theatre-roof')||k.contains('theatre-tread')||k.contains('theatre-riser'))return;
     if(k.contains('exterior-pane')||k.contains('reflection'))return;
     let o;
     if(k.contains('flight-seat')){
-      const seat=chairs.find(c=>c.node===el);if(!seat)return;
+      const seat=chairs.find(c=>c.node===el);if(!seat||seat.auditorium)return;
       o=new T.Mesh(chairGeometry,chairFinishes[rooms.indexOf(seat.room)]||chairMaterials);o.position.set(seat.x,seat.base||0,seat.z);o.rotation.y=-seat.facing;o.userData.seat=seat;
     }else{
       if(k.contains('inset-garden')){
@@ -348,7 +375,25 @@ async function launch(){
           const line=new T.Mesh(new T.BoxGeometry(w-9,3,21),materials.brass);line.position.y=yy+hh/2-2;o.add(line)
         }
 
-      }else if(k.contains('floor')||k.contains('chamber-floor')||k.contains('city-floor')||k.contains('upper-deck')){
+      }else if(k.contains('upper-deck')){
+        const tread=mapRepeat(materials.stone,'assets/ivory-marble.webp',w,h,920);
+        o=new T.Group();
+        const slab=new T.Mesh(new T.BoxGeometry(w,h,36),materials.gasket);
+        slab.position.z=-18.1;o.add(slab,flat(w,h,tread));
+        for(const side of [-1,1]){
+          const rail=flat(w-12,3,materials.gold);
+          rail.position.set(0,side*(h/2-15),1);o.add(rail);
+        }
+      }else if(k.contains('balustrade')){
+        o=new T.Group();o.add(flat(w,h,materials.glass));
+        for(const y of [-h/2+3,h/2-3]){
+          const cap=new T.Mesh(new T.BoxGeometry(w,6,8),materials.rail);
+          cap.position.y=y;o.add(cap);
+        }
+        const count=Math.ceil(w/190),posts=new T.InstancedMesh(new T.BoxGeometry(5,h,8),materials.rail,count+1);
+        for(let i=0;i<=count;i++)posts.setMatrixAt(i,new T.Matrix4().makeTranslation(-w/2+3+(w-6)*i/count,0,0));
+        o.add(posts);
+      }else if(k.contains('floor')||k.contains('chamber-floor')||k.contains('city-floor')){
         const finish=mapRepeat(suiteFloor[el.dataset.suite]||materials.stone,'assets/ivory-marble.webp',w,h,920);
         o=el.dataset.deck||el.suiteOutline?deckPanel(el,w,h,finish):flat(w,h,finish);
         for(const side of (el.suiteOutline||el.dataset.deck?[]:[-1,1])){
@@ -496,11 +541,11 @@ async function launch(){
   function step(now){
     if(!active||document.hidden)return;
     if(now-lastSync>180){
-      syncFaces();updateForest();videoFrame();updateHabitat(visitor.x,visitor.z);
+      syncFaces();updateTheatreSeats();updateForest();videoFrame();updateHabitat(visitor.x,visitor.z);
       for(const [el,o] of models){
         if(o.userData.seat){
           const seat=o.userData.seat, distant=Math.hypot(visitor.x-seat.x,visitor.z-seat.z)>1150;
-          o.geometry=seat.sofa==='cream'?loungeSofa:seat.sofa==='charcoal'?charcoalSofa:seat.auditorium?(distant?distantTheatre:auditoriumSeat):distant?loungeSeat:seat.room?chairGeometry:upholsteredChair;
+          o.geometry=seat.sofa==='cream'?loungeSofa:seat.sofa==='charcoal'?charcoalSofa:distant?loungeSeat:seat.room?chairGeometry:upholsteredChair;
           o.material=o.geometry===chairGeometry?(chairFinishes[rooms.indexOf(seat.room)]||chairMaterials):seatFinish;
         }
         if(o.userData.wallDetail){

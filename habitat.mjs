@@ -25,8 +25,8 @@ export async function installHabitat(scene) {
       if(!store.has(geo))store.set(geo,[]);
       obj.updateMatrix();store.get(geo).push([obj.matrix.clone(),color]);
     }
-    function place(geo,mat,x,y,z,w,h,d,turn=0,tilt=0,color){
-      obj.position.set(x,y,z);obj.rotation.set(0,turn,tilt,'YXZ');obj.scale.set(w,h,d);record(geo,mat,color);
+    function place(geo,mat,x,y,z,w,h,d,turn=0,tilt=0,color,pitch=0){
+      obj.position.set(x,y,z);obj.rotation.set(pitch,turn,tilt,'YXZ');obj.scale.set(w,h,d);record(geo,mat,color);
     }
     function beam(a,b,w,d,mat){
       const dir=new T.Vector3().subVectors(b,a);
@@ -188,15 +188,26 @@ export async function installHabitat(scene) {
   }
   desk.finish();
   const {place,finish}=bay();
-  for(let row=0;row<5;row++){
-    const x=1450+row*178,h=(5-row)*16;
-    for(const side of [-1,1]){
-      place(box,stage,x,h/2,-5040+side*330,178,h,490);
-      place(box,blue,x+88,h-4,-5040+side*330,3,5,490);
-    }
+  for(const {x0,x1,halfWidth,height} of window.liveHelm.platforms){
+    place(box,stage,(x0+x1)/2,height/2,-5040,x1-x0,height,halfWidth*2);
+    // Inset guide lights in the tread, leaving the cross-row path clear.
+    for(const side of [-1,1])
+      place(box,blue,(x0+x1)/2,height+.5,-5040+side*74,Math.min(48,x1-x0-6),1,2);
   }
-  place(box,stage,2550,23,-5040,300,46,1160);
-  place(box,blue,2399,36,-5040,5,7,1150);
+  // A shallow acoustic vault closes the auditorium across the full screen width.
+  const acoustic=new T.MeshStandardMaterial({color:0x38435a,roughness:.92});
+  const roofHeight=z=>466+38*(1-(z/710)**2);
+  for(let i=0;i<16;i++){
+    const a=-710+i*88.75,b=a+88.75,ya=roofHeight(a),yb=roofHeight(b);
+    const tilt=Math.atan2(yb-ya,b-a),len=Math.hypot(b-a,yb-ya);
+    // Local Z follows the roof profile; each panel overlaps its neighbour at the top.
+    place(box,acoustic,1985,(ya+yb)/2+7,-5040+(a+b)/2,1630,14,len+1,0,0,undefined,-tilt);
+    if(i===2||i===13)
+      place(box,blue,1975,(ya+yb)/2-2,-5040+(a+b)/2,1510,3,4);
+  }
+  // A continuous plinth meets the screen bezel and the finished stage.
+  place(box,steel,2671,62,-5040,22,32,1180);
+  place(box,steel,2673,270,-5040,24,385,1180);
   for(const side of [-1,1])for(const y of [280,410])
     place(box,blue,1980,y,-5040+side*696,1450,4,5);
   finish();
