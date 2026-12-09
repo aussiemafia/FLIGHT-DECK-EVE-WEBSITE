@@ -75,11 +75,16 @@
       addSeat(x,z,Math.atan2(screenX-x,z-centreZ),null,floorHeight(x,z),true);
     }
   }
-  const keypad=textFace('console',102,74,1215,-143,centreZ+192,90,'Family theatre · Keypad');
-  interactive.set(keypad,{name:'Theatre door · Enter family code',action:()=>window.openFamilyScreen?.()});
-  for(const [i,key] of ['1','2','3','4','5','6','7','8','9','⌫','0','Enter'].entries()){
-    const button=textFace('console',23,17,1218,-158+Math.floor(i/3)*18,centreZ+192+(i%3-1)*29,90,key);
-    interactive.set(button,{name:'Use theatre keypad',action:()=>window.openFamilyScreen?.()});
+  const keypadZ=centreZ+249;
+  for(const side of [-1,1]){
+    const angle=side*90,x=1170+side*18;
+    const keybody=face('theatre-keypad-body',47,72,x,-145,keypadZ,angle);
+    interactive.set(keybody,{name:'Inspect theatre keypad',action:()=>window.stationDoor.inspect()});
+    window.stationDoor.layout.forEach((key,i)=>{
+      const u=(i%3-1)*11.8,y=-149+Math.floor(i/3)*9.7;
+      const cap=textFace('console theatre-key',10.3,8.6,x+side*5,y,keypadZ-side*u,angle,key);
+      interactive.set(cap,{name:'Press '+key,action:()=>window.stationDoor.press(key)});
+    });
   }
   window.theatreScreen=display;window.theatreDoor=cinemaDoor;
   const toggle={name:'Play or pause screening',action:()=>{if(window.stationCinema){window.stationCinema.toggle();return}paused=!paused;if(paused)film.pause();else film.play().catch(()=>{})}};
@@ -106,18 +111,25 @@
     if(Math.abs(x)<845&&Math.abs(z-helmCurve(x)+48)<83)return false;
     return z>top+50&&x>-1120&&(z<-3945||Math.abs(x)<175&&passageOpen(gates[0].door,x,z));
   }};
-  if(location.hash==='#plaza-entry'){
-    Object.assign(visitor,window.theatreInvite?{x:1394,z:centreZ+192,yaw:-Math.PI/2,pitch:.02}:{x:1247,z:centreZ,yaw:Math.PI/2,pitch:.015});draw();
+  if(['#plaza-entry','#keypad-admitted'].includes(location.hash)){
+    Object.assign(visitor,window.theatreInvite?{x:1394,z:keypadZ,yaw:-Math.PI/2,pitch:.02}:{x:1247,z:centreZ,yaw:Math.PI/2,pitch:.015});draw();
   }
   // A separately framed doorway leaves the main bridge-to-concourse aisle open.
   const portalX=870;
   for(const side of [-1,1])face('helm-fascia',28,278,portalX,-139,centreZ+side*139,90);
   textFace('portal-name',306,43,portalX,-290,centreZ,90,'Oasis dome');
   textFace('portal-name',395,42,1176,-282,centreZ,90,'Dome ahead · Concourse left');
+  const bridgeX=-920,bridgeZ=-5030;
+  for(const side of [-1,1])face('helm-fascia',28,278,bridgeX,-139,bridgeZ+side*139,90);
+  textFace('portal-name',304,43,bridgeX,-290,bridgeZ,90,'Flight deck · Holodeck');
+  if(location.hash==='#from-flight-deck'){Object.assign(visitor,{x:bridgeX+80,z:bridgeZ,yaw:Math.PI/2,pitch:0});draw()}
   let lastX=visitor.x;
   const returnTimer=setInterval(()=>{
     if(lastX>portalX&&visitor.x<=portalX&&Math.abs(visitor.z-centreZ)<124){
       clearInterval(returnTimer);location.assign('oasis-dome.html#from-theatre');
+    }
+    if(lastX>bridgeX&&visitor.x<=bridgeX&&Math.abs(visitor.z-bridgeZ)<124){
+      clearInterval(returnTimer);location.assign('bridge.html#concourse-entry');
     }
     lastX=visitor.x;
   },60);

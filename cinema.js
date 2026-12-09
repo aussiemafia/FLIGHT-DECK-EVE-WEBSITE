@@ -48,9 +48,14 @@
   };
   let family=null;
   const familyButton=document.createElement('button');familyButton.textContent='Family theatre · Door code';bar.append(familyButton);
-  window.openFamilyScreen=()=>{
+  window.openFamilyScreen=key=>{
     attach(window.theatreScreen);file.pause();if(ready)player.pauseVideo();
     wanted=false;if(!family){family=document.createElement('div');family.className='in-glass-player family-screen';anchor.append(family);window.mountStationPlayer(family)}
+    if(typeof key==='string'){
+      const keypadFrame=family.querySelector('iframe'),origin=new URL(window.familyTheatre).origin;
+      const send=()=>keypadFrame.contentWindow.postMessage({keypad:key},origin);
+      if(keypadFrame.dataset.ready)send();else keypadFrame.addEventListener('load',()=>{keypadFrame.dataset.ready='1';send()},{once:true});
+    }
     family.hidden=false;anchor.classList.add('playing-in-glass');screen.hidden=true;
     // At the door the keypad is readable in a close-up. Return the same player to
     // the projection surface when the visitor dismisses it and takes a seat.
@@ -59,7 +64,8 @@
     close.onclick=()=>{family.classList.remove('family-keypad');document.body.classList.remove('keypad-open');close.remove();view.focus()};
 
   };
-  familyButton.onclick=window.openFamilyScreen;
+  familyButton.onclick=()=>family?window.openFamilyScreen():window.stationDoor.inspect();
+  if(location.hash==='#keypad-admitted')window.openFamilyScreen('admit');
   const unlock=()=>{unlocked=true};window.addEventListener('pointerdown',unlock,{once:true});window.addEventListener('keydown',unlock,{once:true});
   setInterval(()=>{
     const cinema=anchor===window.theatreScreen,inside=cinema?window.liveHelm.inCinema():!anchor.hidden&&Math.hypot(visitor.x-anchor.geometry.x,visitor.z-anchor.geometry.z)<1650;

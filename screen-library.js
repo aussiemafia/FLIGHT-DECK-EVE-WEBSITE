@@ -40,6 +40,8 @@
     original.hidden=!source;
     if(source)original.href=source;
     else original.removeAttribute('href');
+    let own=byId('personal-subject');if(!own){own=document.createElement('button');own.id='personal-subject';own.textContent='Use my own subject on this screen';results.before(own)}
+    own.onclick=()=>{popup.close();window.seatLearning?.stop();const el=target;el.classList.add('playing-in-glass','subject-glass');el.querySelector('subject-screen')?.remove();const p=window.openSubjectScreen(el);p.addEventListener('screenclose',()=>el.classList.remove('subject-glass','playing-in-glass'))};
     if(!popup.open)popup.showModal();query.focus();
   }
   byId('media-lesson').onclick=()=>{popup.close();if(subject)window.startStationLesson(subject)};

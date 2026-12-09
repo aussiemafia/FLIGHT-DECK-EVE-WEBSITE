@@ -90,3 +90,6 @@ body.night-watch:not(.hardware-station) .finish-gold{background:#b5ae89;box-shad
   .lesson-reader .classroom-display .course-main {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
 }
 .family-screen,.family-screen iframe{pointer-events:auto}.keypad-open #viewport{perspective:none!important}.keypad-open #camera,.keypad-open #hall,.keypad-open .playing-in-glass{transform:none!important;position:static!important;perspective:none!important;clip-path:none!important;overflow:visible!important}.keypad-open .family-keypad{position:fixed!important;inset:8% 5% 12%!important;width:90vw!important;height:80vh!important;z-index:30;visibility:visible!important}.family-close{position:fixed;right:5vw;bottom:3vh;z-index:40}
+.hardware-station .subject-glass subject-screen{visibility:visible;z-index:9;pointer-events:auto}
+subject-screen{z-index:10;pointer-events:auto}
+.theatre-keypad-body{border:3px solid #283338;background:linear-gradient(110deg,#647076,#323d43 70%,#59656a);border-radius:5px;box-shadow:inset 0 1px #a8b7b6}.theatre-keypad-body:before{content:'THEATRE ACCESS';display:block;margin:5px;padding:3px;background:#0c2023;color:#b1e3d3;font:3.5px monospace}.theatre-key.console{font:600 5px system-ui;display:grid;place-content:center;color:#f1f7f4;background:#414d55;border:1px solid #718385;border-radius:1px}

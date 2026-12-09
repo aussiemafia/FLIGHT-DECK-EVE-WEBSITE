@@ -54,7 +54,7 @@
     if(!active)return;
     const cancel=new AbortController();const timeout=setTimeout(()=>cancel.abort(),8000);
     try{
-      const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({token,...pose(),uniform:uniform?.value,body:body?.value,tone:Number(tone?.value)||0,voice:window.crewRadio?.epoch,talking:window.crewRadio?.talking}),signal:cancel.signal,credentials:'omit',cache:'no-store'});
+      const response=await fetch(endpoint,{method:'POST',body:JSON.stringify({token,...pose(),group:window.screeningGroup||'',uniform:uniform?.value,body:body?.value,tone:Number(tone?.value)||0,voice:window.crewRadio?.epoch,talking:window.crewRadio?.talking}),signal:cancel.signal,credentials:'omit',cache:'no-store'});
       if(!response.ok)throw Error('Crew service');
       const data=await response.json();if(!Array.isArray(data.crew))throw Error('Crew unavailable');
       ownId=data.id;lastSnapshot=performance.now();failures=0;update(data.crew);window.crewRadio?.nearby(ownId,data.crew);

@@ -1,3 +1,4 @@
+import {ventilation} from './life-support.mjs';
 // Build the Academy shell in the same depth buffer as its upholstered seats.
 import {stationSky} from './station-sky.mjs';
 import * as T from './assets/engine/three.mjs';
@@ -55,6 +56,11 @@ export function buildAcademy(scene,render,refresh){
    }}geom.dispose();
  }
  for(const [mat,b] of batches){const g=new T.BufferGeometry();for(const k of Object.keys(b))g.setAttribute(k,new T.Float32BufferAttribute(b[k],k==='uv'?2:3));scene.add(new T.Mesh(g,mat))}
+ for(const room of rooms){
+   const surface=room.terminal.ui.parentElement;
+   const m=new T.Matrix4().fromArray(new DOMMatrix(surface.style.transform).toFloat64Array()).premultiply(mirror).multiply(mirror);
+   const vent=ventilation(158,44);vent.applyMatrix4(m);vent.translateY(-103);scene.add(vent);
+ }
  const sky=stationSky(scene,6100,refresh);
  return ()=>{sky.position.set(pos.x,eye,pos.z);for(const [el,o] of moving){o.matrix.fromArray(new DOMMatrix(el.style.transform).toFloat64Array()).premultiply(mirror).multiply(mirror);o.matrixWorldNeedsUpdate=true}};
 }

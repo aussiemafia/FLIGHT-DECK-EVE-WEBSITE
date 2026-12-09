@@ -1,3 +1,4 @@
+import {theatreSeats} from './dome-theatre.mjs';
 import * as T from './assets/engine/three.mjs';
 
 const turns=Math.PI/4;
@@ -79,19 +80,6 @@ export function installActivities(scene,observer,keys){
   part(marquee,4.38,.57,.12,0,3.44,0,frame);
   const sign=panel(marquee,4.24,.48,0,3.44,.07,1024,120);sign.ctx.fillStyle='#112c36';sign.ctx.fillRect(0,0,1024,120);sign.ctx.fillStyle='#e0fffb';sign.ctx.textAlign='center';sign.ctx.font='600 70px system-ui';sign.ctx.fillText('SCREENING THEATRE',512,85);sign.texture.needsUpdate=true;
 
-  // Show the first rows and projection wall through the open pavilion, before crossing.
-  const upholstery=new T.MeshStandardMaterial({color:0x284f80,roughness:.84});
-  const stage=new T.Group();scene.add(stage);
-  for(let row=0;row<3;row++)for(const side of [-1,1]){
-    const x=side*1.61,z=20.9+row*1.48,h=.18+row*.14;
-    part(stage,.13,h+.26,.2,x,(h+.26)/2,z,frame);
-    const back=new T.Mesh(new T.SphereGeometry(1,16,10),upholstery);
-    back.scale.set(.42,.43,.13);back.position.set(x,h+.61,z-.24);stage.add(back);
-    const pad=back.clone();pad.scale.set(.43,.13,.39);pad.position.set(x,h+.27,z);stage.add(pad);
-  }
-  const image=new T.TextureLoader().load('assets/exhibits/fortizar.webp');image.colorSpace=T.SRGBColorSpace;
-  const screen=new T.Mesh(new T.PlaneGeometry(4,2.05),new T.MeshBasicMaterial({map:image}));screen.position.set(0,1.71,27.8);screen.rotation.y=Math.PI;stage.add(screen);
-  for(const x of [-.92,.92])part(stage,.045,.018,11.3,x,.023,19.8,glow);
   const academy=new T.Group();academy.position.set(-15.6,0,0);academy.rotation.y=Math.PI/2;scene.add(academy);
   for(const z of [-1.35,1.35]){
     for(const x of [-1.9,1.9])part(academy,.18,3.1,.32,x,1.55,z,casing);
@@ -105,6 +93,7 @@ export function installActivities(scene,observer,keys){
   function sit(b){
     entry={...observer};seat=b;
     Object.assign(observer,{x:b.x,z:b.z,yaw:Math.atan2(-b.x,-b.z),pitch:.045});
+    if(Object.hasOwn(b,'base'))Object.assign(observer,{yaw:Math.PI,pitch:.08});
     keys.clear();update();
   }
   function choose(s,index){
@@ -116,15 +105,14 @@ export function installActivities(scene,observer,keys){
     paint(s);update();
   }
   function update(){
+    if(!seat&&!travelling&&observer.x>14.4&&Math.abs(observer.z-57.8)<1.3){travelling=true;keys.clear();location.assign('concourse.html#plaza-entry');return}
     if(!seat&&!travelling&&observer.x<=-16.3&&observer.x>-17.5&&Math.abs(observer.z)<1.72){travelling=true;keys.clear();location.assign('rotunda.html?entry=dome');return}
-    if(!seat&&!travelling&&observer.z>=18.85&&observer.z<20&&Math.abs(observer.x)<2.06){
-      travelling=true;keys.clear();location.assign('concourse.html#plaza-entry');return;
-    }
     let best=null,distance=Infinity;
     if(!seat)for(const b of benches){
       const d=Math.hypot(observer.x-b.x,observer.z-b.z);
       if(d<1.9&&d<distance){distance=d;best=b}
     }
+    if(!seat&&observer.z>38)for(const b of theatreSeats){const d=Math.hypot(observer.x-b.x,observer.z-b.z);if(d<1.55&&d<distance){distance=d;best=b}}
     active=seat?screens.find(s=>benches[s.bench]===seat):screens.find(s=>Math.hypot(observer.x-s.x,observer.z-s.z)<3.2);
     choice=seat?stand:best?()=>sit(best):active?()=>choose(active,0):null;
     actions.hidden=!choice;primary.hidden=!seat&&!best;primary.textContent=seat?'Stand up · E':best?'Sit here · E':active?'Use lesson screen · E':'';
@@ -140,5 +128,5 @@ export function installActivities(scene,observer,keys){
     if(e.code==='KeyE'&&choice){e.preventDefault();choice()}
     if(e.code==='Space'&&seat){e.preventDefault();stand()}
   });
-  return {update,screens,advance:choose,change(s){s.lessonIndex=(s.lessonIndex+1)%s.track.length;s.page=0;s.feedback='';paint(s);update()},get seated(){return !!seat}};
+  return {update,get theatreSeat(){return seat&&Object.hasOwn(seat,'base')},screens,advance:choose,change(s){s.lessonIndex=(s.lessonIndex+1)%s.track.length;s.page=0;s.feedback='';paint(s);update()},get seated(){return !!seat}};
 }

@@ -1,3 +1,5 @@
+import {domeCrew} from './dome-crew.mjs';
+import {addTheatre,theatreClear,theatreGround} from './dome-theatre.mjs';
 import {installDisplayControls} from './dome-displays.mjs';
 import {cutPassage} from './passage-cut.mjs';
 import {stationSky} from './station-sky.mjs';
@@ -8,6 +10,8 @@ const world=document.querySelector('#world'),status=document.querySelector('#sta
 const TAU=Math.PI*2,keys=new Set(),observer={x:0,z:9.55,yaw:Math.PI,pitch:.055};
 if(location.hash==='#from-theatre')Object.assign(observer,{x:0,z:17.4,yaw:0,pitch:0});
 if(location.hash==='#from-academy')Object.assign(observer,{x:-14.1,z:0,yaw:-Math.PI/2,pitch:0});
+const guest=location.hash.match(/^#screening\/([a-f0-9]{32})$/);
+if(guest){window.theatreInvite=guest[1];Object.assign(observer,{x:-1.6,z:12.3,yaw:Math.PI-.28,pitch:-.1})}
 let drag=null;
 const pavilion=[],gardens=[],bollards=[];
 for(let i=0;i<8;i++){
@@ -19,6 +23,7 @@ for(let i=0;i<28;i++){const a=(i+.5)*TAU/28;bollards.push([8.1*Math.cos(a),-8.1*
 // A split-level arrival gallery descends on a broad staircase between the pavilions.
 const arrivalAngle=Math.PI/8,ax=Math.sin(arrivalAngle),az=Math.cos(arrivalAngle);
 function landing(x,z){
+  if(z>35.5)return theatreGround(x,z);
   const along=x*ax+z*az,across=x*az-z*ax;
   if(Math.abs(across)>2.18||along<17||along>33.8)return 0;
   return Math.min(5.4,.15*(1+Math.floor((along-17)/.36)));
@@ -57,6 +62,7 @@ function accessible(x,z){
   const r=Math.hypot(x,z);
   if(Math.abs(landing(x,z)-landing(observer.x,observer.z))>.24)return false;
   if(!fixturesClear(x,z))return false;
+  const theatre=theatreClear(x,z);if(theatre!==null)return theatre;
   if(r>33.65||r<6.99)return false;
   if(pavilion.some(([a,b])=>Math.hypot(x-a,z-b)<3.84))return false;
   if(gardens.some(([a,b])=>Math.hypot(x-a,z-b)<2.80))return false;
@@ -170,8 +176,10 @@ async function open(){
   const contacts=new T.InstancedMesh(new T.PlaneGeometry(1,1),shadowMat,patches.length),placement=new T.Object3D();
   patches.forEach(([x,z,w],i)=>{placement.position.set(x,.017,z);placement.rotation.x=-Math.PI/2;placement.scale.set(w,w,1);placement.updateMatrix();contacts.setMatrixAt(i,placement.matrix)});
   scene.add(contacts);
+  const theatreScreen=addTheatre(scene);
   const activities=installActivities(scene,observer,keys);
-  const projectControls=installDisplayControls(T,scene,camera,activities);
+  const drawCrew=domeCrew(scene,observer,activities,landing);
+  const projectControls=installDisplayControls(T,scene,camera,activities,theatreScreen);
   scene.add(new T.HemisphereLight(0xe0f3ff,0xb4a189,1.25));
   const sun=new T.DirectionalLight(0xffebc9,2.72);sun.position.set(-21,47,16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:.5,far:135});sun.shadow.camera.updateProjectionMatrix();
@@ -198,9 +206,9 @@ async function open(){
     const c=Math.cos(observer.yaw),s=Math.sin(observer.yaw);
     if(!activities.seated)move((side*c-forward*s)*step,(-forward*c-side*s)*step);
     activities.update();
-    camera.position.set(observer.x,(activities.seated?1.16:1.68)+landing(observer.x,observer.z),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
+    camera.position.set(observer.x,(activities.theatreSeat?1.21:activities.seated?1.16:1.68)+landing(observer.x,observer.z),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
     plants(observer.x,observer.z);
-    projectControls();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
+    drawCrew(t);projectControls();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
     if(!t0){t0=t;frames=0}
     if(t-t0>2000&&frames>=4){
       const fps=1000*frames/(t-t0);

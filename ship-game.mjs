@@ -1,3 +1,5 @@
+import {keypadHousing} from './keypad-model.mjs';
+import {ventilation} from './life-support.mjs';
 import {installHabitat} from './habitat.mjs?v=oasis45';
 import {buildSeat,buildCinemaSeat} from './upholstery.mjs?v=oasis45';
 import {loadAlcove} from './alcove.mjs?v=walk39';
@@ -248,7 +250,8 @@ async function launch(){
       const seat=chairs.find(c=>c.node===el);if(!seat||seat.auditorium)return;
       o=new T.Mesh(chairGeometry,chairFinishes[rooms.indexOf(seat.room)]||chairMaterials);o.position.set(seat.x,seat.base||0,seat.z);o.rotation.y=-seat.facing;o.userData.seat=seat;
     }else{
-      if(k.contains('inset-garden')){
+      if(k.contains('theatre-keypad-body'))o=keypadHousing();
+      else if(k.contains('inset-garden')){
         const b=el.bed;
         const lip=new T.Shape();lip.absellipse(0,0,b.rx,b.rz,0,Math.PI*2,false);
         const inner=new T.Path();inner.absellipse(0,0,b.rx-5,b.rz-5,0,Math.PI*2,true);lip.holes.push(inner);
@@ -431,7 +434,7 @@ async function launch(){
         o=flat(w,h,new T.MeshBasicMaterial({map:textMap(el,w,h),transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}),8);
       }else if(k.contains('console')||k.contains('portal-name')||k.contains('city-direction')||k.contains('learning-panel')){
         o=new T.Group();const area=flat(w,h,new T.MeshBasicMaterial({map:textMap(el,w,h),toneMapped:false,side:(k.contains('city-direction')||k.contains('portal-name'))?T.FrontSide:T.DoubleSide}),7);
-        o.add(area,edged(w,h,8,3,materials.bronze));o.userData.words=el.textContent;
+        o.add(area,edged(w,h,k.contains('theatre-key')?2:8,k.contains('theatre-key')?.7:3,k.contains('theatre-key')?materials.rail:materials.bronze));o.userData.words=el.textContent;
       }else if(k.contains('path-light')||k.contains('ceiling-bar')||k.contains('stripe'))o=lightStrip(w,h,'warm');
       else if(k.contains('balustrade')||k.contains('hearth-glass'))o=flat(w,h,materials.glass,4);
       else if(k.contains('holo-model')||k.contains('sim-wing')){
@@ -447,6 +450,9 @@ async function launch(){
       const inset=k.contains('screen')?10:14;
       const aperture=flat(w-inset*2,h-inset*2,apertureMaterial,10);
       aperture.position.z=9;aperture.renderOrder=2;aperture.visible=false;o.add(aperture);o.userData.aperture=aperture;
+    }
+    if(k.contains('learning-panel')&&w>170){
+      const vent=ventilation(152,42);vent.position.set(0,-h/2-29,2);o.add(vent);
     }
     o.userData.el=el;models.set(el,o);scene.add(o);
   }

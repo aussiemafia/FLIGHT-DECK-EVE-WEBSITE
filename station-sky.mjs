@@ -1,5 +1,5 @@
 import * as T from './assets/engine/three.mjs';
-// Use the six native 2048px space photographs without resampling to a panorama.
+// Use the six native 2048px space textures without resampling to a panorama.
 export function stationSky(scene,size,refresh){
  const loader=new T.TextureLoader();
  const faces=['px','nx','py','ny','pz','nz'].map(face=>{

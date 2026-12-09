@@ -189,7 +189,8 @@ function openCoursePanel(room){
    const body=document.createElement('p');body.textContent=room.page?exercise:copy;ui.append(body);
    const bar=document.createElement('div');ui.append(bar);
    screenButton(bar,room.page?'Briefing':'Exercise',()=>{room.page=1-room.page;show()});
-   screenButton(bar,'Media',()=>{ui.replaceChildren();const holder=document.createElement('div');holder.className='mounted-media';ui.append(holder);window.mountStationPlayer(holder);screenButton(ui,'Return to lesson',show)});
+   screenButton(bar,'Science lab',()=>scienceLesson(ui,show));
+   screenButton(bar,'My subject',()=>window.openSubjectScreen(ui));
    if(room.page){
      const checks=[
        ['For the next system, use…','a stargate','a station dock'],
@@ -207,6 +208,22 @@ function openCoursePanel(room){
    screenButton(bar,'Finish',()=>{ui.replaceChildren();screenButton(ui,'Study '+room.topic[0],()=>openCoursePanel(room));view.focus()});
  }
  show();draw();
+}
+function scienceLesson(ui,back){
+ const labs=[
+   ['Orbital periods','Two satellites travel around the same planet in circular orbits. The outer orbit has twice the radius. Its period scales with radius to the power of 3/2.','If the inner satellite takes 2 hours, roughly how long does the outer one take?',['4 hours','5.7 hours'],1,'Multiply 2 hours by 2 raised to the power of 1.5. The outer satellite travels farther at a lower speed.'],
+   ['Station acoustics','Parallel hard walls reflect sound back and forth. An absorbent wall lining converts part of the sound energy into heat.','Speech in the lecture room is hard to understand because the last syllable keeps echoing. Which change addresses the cause?',['Increase speaker volume','Add absorption to the reflecting walls'],1,'The lining reduces the reflected sound that overlaps the next syllable.'],
+   ['Garden irrigation','The garden has 12 planting trays. Each needs 1.5 litres per day. The reservoir holds 36 litres.','How many days will the reservoir last at that rate?',['2 days','3 days'],0,'The trays use 18 litres per day. Divide the 36-litre supply by 18.']
+ ];
+ let index=0;
+ function paint(){
+   const [title,brief,q,choices,correct,why]=labs[index];ui.replaceChildren();
+   const h=document.createElement('strong'),p=document.createElement('p'),question=document.createElement('p'),feedback=document.createElement('p'),options=document.createElement('div'),controls=document.createElement('div');
+   h.textContent=title;p.textContent=brief;question.textContent=q;ui.append(h,p,question,options,feedback,controls);
+   choices.forEach((label,i)=>screenButton(options,label,()=>{feedback.textContent=i===correct?why:'Try again. Use the information above.'}));
+   screenButton(controls,'Next lab',()=>{index=(index+1)%labs.length;paint()});screenButton(controls,'My subject',()=>window.openSubjectScreen(ui));screenButton(controls,'Return',back);
+ }
+ paint();
 }
 function roundedSection(points,i,trim=65){
  const b=points[i],a=points[(i+points.length-1)%points.length],c=points[(i+1)%points.length];
@@ -239,7 +256,7 @@ for(const [name,yaw,pitch] of [['pz',0,0],['px',-90,0],['nz',180,0],['nx',90,0],
 const radius=540,hub=polygon(0,0,radius,10,0),edge=2*radius*Math.sin(Math.PI/10);
 plate(hub,0,0,radius,0,'floor');plate(hub,0,0,radius,-270,'roof');
 // A brass armillary encloses a faceted crystal above a stone instrument plinth.
-const instrument={x:-140,z:-30};
+const instrument={x:0,z:0};
 function armillary(){
  const {x,z}=instrument,n=10,r=62;
  const top=polygon(x,z,r,n,0);

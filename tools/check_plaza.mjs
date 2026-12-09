@@ -12,6 +12,10 @@ for(const [i,count] of [[0,5],[3,6],[6,6]]){
  for(let j=0;j<count;j++){nodes.get('#next-slide').onclick();nodes.get('#change-lesson').onclick()}
 }
 for(let z=9.55;z<19;z+=.05){assert(fixturesClear(0,z));visitor.x=0;visitor.z=z;a.update()}
-assert.equal(globalThis.arrival,'concourse.html#plaza-entry');
+const {theatreSeats,theatreClear,theatreGround}=await import(pathToFileURL(process.cwd()+'/dome-theatre.mjs'));
+for(let z=18.2;z<62;z+=.05){assert.equal(theatreClear(0,z),true);visitor.z=z;a.update()}
+assert.equal(globalThis.arrival,undefined);
+for(const b of theatreSeats){assert.equal(theatreClear(b.x,b.z),false);assert.equal(theatreGround(b.x,b.z),b.base)}
+Object.assign(visitor,{x:14.6,z:57.8});a.update();assert.equal(globalThis.arrival,'concourse.html#plaza-entry');
 const second={x:-14,z:0};const branch=installActivities(new T.Scene(),second,new Set());second.x=-16.4;branch.update();assert.equal(globalThis.arrival,'rotunda.html?entry=dome');
-console.log('Verified 8 benches, stand positions, 17 lessons and the continuous centreline through the theatre corridor.');
+console.log('Verified 8 benches, stand positions, 17 lessons and the continuous aisle to the auditorium screen past all 98 seats.');

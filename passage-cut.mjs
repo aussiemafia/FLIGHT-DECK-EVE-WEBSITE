@@ -3,7 +3,7 @@
 export function cutPassage(geometry,T){
  const pos=geometry.attributes.position,n=geometry.attributes.normal;
  const xyz=Array.from(pos.array),normals=Array.from(n.array),out=[];
- const planes=[[0,1,2.12],[0,-1,2.12],[1,1,3.04],[1,-1,-.018],[2,1,28.5],[2,-1,-18.1]];
+ const planes=[[0,1,2.12],[0,-1,2.12],[1,1,3.04],[1,-1,-.018],[2,1,36.6],[2,-1,-18.1]];
  function split(poly,axis,sign,bound){
    const inside=[],outside=[];
    for(let i=0;i<poly.length;i++){
