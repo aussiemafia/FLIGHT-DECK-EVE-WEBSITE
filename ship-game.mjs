@@ -545,7 +545,7 @@ async function launch(){
       for(const [el,o] of models){
         if(o.userData.seat){
           const seat=o.userData.seat, distant=Math.hypot(visitor.x-seat.x,visitor.z-seat.z)>1150;
-          o.geometry=seat.sofa==='cream'?loungeSofa:seat.sofa==='charcoal'?charcoalSofa:distant?loungeSeat:seat.room?chairGeometry:upholsteredChair;
+          o.geometry=seat.auditorium?(distant?distantTheatre:auditoriumSeat):seat.sofa==='cream'?loungeSofa:seat.sofa==='charcoal'?charcoalSofa:distant?loungeSeat:seat.room?chairGeometry:upholsteredChair;
           o.material=o.geometry===chairGeometry?(chairFinishes[rooms.indexOf(seat.room)]||chairMaterials):seatFinish;
         }
         if(o.userData.wallDetail){

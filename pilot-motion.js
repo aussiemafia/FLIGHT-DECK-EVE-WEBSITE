@@ -30,5 +30,23 @@ function animateOfficer(actor,data,now){
     const py=y*cp-z*sp,pz=y*sp+z*cp;
     arr[j]+=(x*co-pz*si-x)*weight;arr[j+1]+=(py-y)*weight;arr[j+2]+=(x*si+pz*co-z)*weight;
   }
+  // Contact indices are measured on the authored seated clip, then followed
+  // through its breathing cycle. Pin the walking sole only during ground travel.
+  if(!data.seatContacts){
+    data.seatContacts=[];
+    const offset=25*n;
+    for(let j=0;j<n;j+=3){
+      const x=frames[offset+j],y=frames[offset+j+1],z=frames[offset+j+2];
+      if(Math.abs(x)<1200&&Math.abs(z)<1500&&y>2500&&y<6000)data.seatContacts.push(j+1);
+    }
+  }
+  let sole=Infinity,hip=Infinity;
+  for(let j=1;j<n;j+=3)sole=Math.min(sole,arr[j]);
+  for(const j of data.seatContacts)hip=Math.min(hip,arr[j]);
+  const sitWeight=actor.cushion&&Number.isFinite(hip)?a.s:0;
+  const groundShift=-sole*(1-(actor.airBlend||0))*(1-a.r);
+  const cushionShift=sitWeight?actor.cushion/data.worldScale-hip:0;
+  const shift=groundShift*(1-sitWeight)+cushionShift*sitWeight;
+  for(let j=1;j<n;j+=3)arr[j]+=shift;
   return arr;
 }

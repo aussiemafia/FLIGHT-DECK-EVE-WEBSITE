@@ -89,3 +89,4 @@ body.night-watch:not(.hardware-station) .finish-gold{background:#b5ae89;box-shad
 @media (max-width:700px) {
   .lesson-reader .classroom-display .course-main {grid-template-columns:1fr;grid-template-rows:1fr 1fr}
 }
+.family-screen,.family-screen iframe{pointer-events:auto}.keypad-open #viewport{perspective:none!important}.keypad-open #camera,.keypad-open #hall,.keypad-open .playing-in-glass{transform:none!important;position:static!important;perspective:none!important;clip-path:none!important;overflow:visible!important}.keypad-open .family-keypad{position:fixed!important;inset:8% 5% 12%!important;width:90vw!important;height:80vh!important;z-index:30;visibility:visible!important}.family-close{position:fixed;right:5vw;bottom:3vh;z-index:40}

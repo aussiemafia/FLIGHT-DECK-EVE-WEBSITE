@@ -1,9 +1,13 @@
-import {installActivities,fixturesClear} from './dome-activities.mjs?v=47';
+import {installDisplayControls} from './dome-displays.mjs';
+import {cutPassage} from './passage-cut.mjs';
+import {stationSky} from './station-sky.mjs';
+import {installActivities,fixturesClear} from './dome-activities.mjs?v=48';
 import * as T from './assets/engine/three.mjs';
 import {plantBeds} from './botany.mjs?v=rotunda46';
 const world=document.querySelector('#world'),status=document.querySelector('#status');
 const TAU=Math.PI*2,keys=new Set(),observer={x:0,z:9.55,yaw:Math.PI,pitch:.055};
 if(location.hash==='#from-theatre')Object.assign(observer,{x:0,z:17.4,yaw:0,pitch:0});
+if(location.hash==='#from-academy')Object.assign(observer,{x:-14.1,z:0,yaw:-Math.PI/2,pitch:0});
 let drag=null;
 const pavilion=[],gardens=[],bollards=[];
 for(let i=0;i<8;i++){
@@ -100,6 +104,7 @@ async function readRotunda(){
   for(const prim of doc.meshes[0].primitives){
     const g=new T.BufferGeometry(),desc=doc.materials[prim.material],p=desc.pbrMetallicRoughness,name=desc.name;
     g.setAttribute('position',attr(prim.attributes.POSITION));g.setAttribute('normal',attr(prim.attributes.NORMAL));g.setIndex(attr(prim.indices));
+    if(!name.startsWith('Leaf ')&&!['Ironbark','Overhead glass','Planting earth'].includes(name)&&!name.startsWith('Limestone'))cutPassage(g,T);
     const glass=name==='Overhead glass',glow=name.endsWith(' light');
     const base=new T.Color(...p.baseColorFactor.slice(0,3));
     const mat=new T.MeshStandardMaterial({color:base,roughness:p.roughnessFactor,metalness:p.metallicFactor,side:T.DoubleSide,
@@ -153,6 +158,7 @@ async function open(){
   sky.colorSpace=T.SRGBColorSpace;sky.mapping=T.EquirectangularReflectionMapping;
   scene.background=sky;scene.backgroundIntensity=.81;scene.environment=sky;scene.environmentIntensity=.43;
   scene.add(model,arrivalGallery());
+  const starfield=stationSky(scene,650);
   // Broad contact shadows provide diffuse occlusion under the galleries, in addition
   // to the directional shadows from the sun and the dome struts.
   const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
@@ -165,6 +171,7 @@ async function open(){
   patches.forEach(([x,z,w],i)=>{placement.position.set(x,.017,z);placement.rotation.x=-Math.PI/2;placement.scale.set(w,w,1);placement.updateMatrix();contacts.setMatrixAt(i,placement.matrix)});
   scene.add(contacts);
   const activities=installActivities(scene,observer,keys);
+  const projectControls=installDisplayControls(T,scene,camera,activities);
   scene.add(new T.HemisphereLight(0xe0f3ff,0xb4a189,1.25));
   const sun=new T.DirectionalLight(0xffebc9,2.72);sun.position.set(-21,47,16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:.5,far:135});sun.shadow.camera.updateProjectionMatrix();
@@ -193,7 +200,7 @@ async function open(){
     activities.update();
     camera.position.set(observer.x,(activities.seated?1.16:1.68)+landing(observer.x,observer.z),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
     plants(observer.x,observer.z);
-    renderer.render(scene,camera);frames++;
+    projectControls();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
     if(!t0){t0=t;frames=0}
     if(t-t0>2000&&frames>=4){
       const fps=1000*frames/(t-t0);

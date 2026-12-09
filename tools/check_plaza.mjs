@@ -2,7 +2,7 @@ import fs from 'node:fs';import assert from 'node:assert/strict';import {pathToF
 const {fixturesClear,installActivities}=await import(pathToFileURL(process.cwd()+'/dome-activities.mjs'));
 const T=await import(pathToFileURL(process.cwd()+'/assets/engine/three.mjs'));
 const nodes=new Map(),events={};const el=()=>({hidden:false,getContext(){return {measureText:s=>({width:s.length*17}),fillRect(){},fillText(){}}}});
-globalThis.document={createElement:el,querySelector:id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)}};
+globalThis.document={createElementNS:()=>({addEventListener(){},removeEventListener(){}}),createElement:el,querySelector:id=>{if(!nodes.has(id))nodes.set(id,el());return nodes.get(id)}};
 globalThis.flightLessons=Function(fs.readFileSync('lessons.js','utf8')+';return flightLessons')();
 globalThis.window={addEventListener:(type,fn)=>events[type]=fn};globalThis.location={assign:url=>globalThis.arrival=url};
 const visitor={x:0,z:9.55,yaw:Math.PI,pitch:0},a=installActivities(new T.Scene(),visitor,new Set());
@@ -13,4 +13,5 @@ for(const [i,count] of [[0,5],[3,6],[6,6]]){
 }
 for(let z=9.55;z<19;z+=.05){assert(fixturesClear(0,z));visitor.x=0;visitor.z=z;a.update()}
 assert.equal(globalThis.arrival,'concourse.html#plaza-entry');
+const second={x:-14,z:0};const branch=installActivities(new T.Scene(),second,new Set());second.x=-16.4;branch.update();assert.equal(globalThis.arrival,'rotunda.html?entry=dome');
 console.log('Verified 8 benches, stand positions, 17 lessons and the continuous centreline through the theatre corridor.');

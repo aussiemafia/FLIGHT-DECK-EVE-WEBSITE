@@ -75,6 +75,12 @@
       addSeat(x,z,Math.atan2(screenX-x,z-centreZ),null,floorHeight(x,z),true);
     }
   }
+  const keypad=textFace('console',102,74,1215,-143,centreZ+192,90,'Family theatre · Keypad');
+  interactive.set(keypad,{name:'Theatre door · Enter family code',action:()=>window.openFamilyScreen?.()});
+  for(const [i,key] of ['1','2','3','4','5','6','7','8','9','⌫','0','Enter'].entries()){
+    const button=textFace('console',23,17,1218,-158+Math.floor(i/3)*18,centreZ+192+(i%3-1)*29,90,key);
+    interactive.set(button,{name:'Use theatre keypad',action:()=>window.openFamilyScreen?.()});
+  }
   window.theatreScreen=display;window.theatreDoor=cinemaDoor;
   const toggle={name:'Play or pause screening',action:()=>{if(window.stationCinema){window.stationCinema.toggle();return}paused=!paused;if(paused)film.pause();else film.play().catch(()=>{})}};
   interactive.set(display,{name:'Screening theatre · Screen media',media:true,action:()=>window.stationMediaMenu?.(display,null)});
@@ -101,15 +107,20 @@
     return z>top+50&&x>-1120&&(z<-3945||Math.abs(x)<175&&passageOpen(gates[0].door,x,z));
   }};
   if(location.hash==='#plaza-entry'){
-    Object.assign(visitor,{x:1247,z:centreZ,yaw:Math.PI/2,pitch:.015});draw();
-    textFace('portal-name',365,44,1220,-360,centreZ,90,'Civic Rotunda');
-    let returning=false;
-    const returnTimer=setInterval(()=>{
-      if(!returning&&visitor.x<1160&&visitor.x>1070&&Math.abs(visitor.z-centreZ)<175){
-        returning=true;clearInterval(returnTimer);location.assign('oasis-dome.html#from-theatre');
-      }
-    },60);
+    Object.assign(visitor,window.theatreInvite?{x:1394,z:centreZ+192,yaw:-Math.PI/2,pitch:.02}:{x:1247,z:centreZ,yaw:Math.PI/2,pitch:.015});draw();
   }
+  // A separately framed doorway leaves the main bridge-to-concourse aisle open.
+  const portalX=870;
+  for(const side of [-1,1])face('helm-fascia',28,278,portalX,-139,centreZ+side*139,90);
+  textFace('portal-name',306,43,portalX,-290,centreZ,90,'Oasis dome');
+  textFace('portal-name',395,42,1176,-282,centreZ,90,'Dome ahead · Concourse left');
+  let lastX=visitor.x;
+  const returnTimer=setInterval(()=>{
+    if(lastX>portalX&&visitor.x<=portalX&&Math.abs(visitor.z-centreZ)<124){
+      clearInterval(returnTimer);location.assign('oasis-dome.html#from-theatre');
+    }
+    lastX=visitor.x;
+  },60);
   if(location.hash==='#bridge')go();
   if(location.hash==='#screening-theatre')theatre.click();
 })();

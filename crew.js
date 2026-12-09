@@ -78,12 +78,18 @@
         actor.x=actor.fromX+(p.x-actor.fromX)*t;actor.z=actor.fromZ+(p.z-actor.fromZ)*t;
         const dx=me.x-actor.x,dz=me.z-actor.z,facing=Math.atan2(dx,dz);
         const obscured=bridge?displayCompartment(me.x,me.z)!==displayCompartment(actor.x,actor.z):!sightLine(me.x,me.z,actor.x,actor.z);
-        actor.node.hidden=obscured||Math.hypot(dx,dz)<38;if(actor.node.hidden)continue;
+        actor.node.hidden=obscured||Math.hypot(dx,dz)<38;
         const tau=(now-(actor.takeoff??-10000))/1000;
         actor.airBlend=tau>=0&&tau<.96?Math.sin(Math.PI*tau/.96):0;
         actor.alt=actor.airBlend>0?Math.max(p.ground||0,(actor.launch||0)+449*tau-470*tau*tau):(p.height||0);
         const scale=bridge?2.36:1;
-        actor.node.style.transform='translate3d('+actor.x+'px,'+(bridge?414:-actor.alt)+'px,'+actor.z+'px) rotateY('+facing+'rad) scale('+scale+')';
+        const chair=!bridge&&p.state==='seated'?chairs.find(c=>c.id===p.seat||Math.hypot(c.x-p.x,c.z-p.z)<2):null;
+        const tier=bridge?0:window.liveHelm?.floorHeight(actor.x,actor.z)||0;
+        actor.alt=chair?chair.base:(tier+actor.alt);
+        actor.cushion=p.state==='seated'?(bridge?(floorY-242.5)/scale:chair?.auditorium?53.5:55):0;
+        if(chair){actor.x=chair.x;actor.z=chair.z;actor.yaw=chair.facing}
+        if(actor.node.hidden)continue;
+        actor.node.style.transform='translate3d('+actor.x+'px,'+(bridge?floorY:-actor.alt)+'px,'+actor.z+'px) rotateY('+facing+'rad) scale('+scale+')';
         window.renderPilot?.(actor,facing+actor.yaw,Math.hypot(dx,dz)/scale,now);
       }
     }
