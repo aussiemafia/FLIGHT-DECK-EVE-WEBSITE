@@ -12,7 +12,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check station scripts
         run: |
-          for script in oasis-dome.mjs helm.js habitat.mjs upholstery.mjs ship-game.mjs cinema.js; do node --check "$script"; done
+          for script in dome-activities.mjs oasis-dome.mjs helm.js habitat.mjs upholstery.mjs ship-game.mjs cinema.js; do node --check "$script"; done
+      - name: Check seating, lesson stations and corridor clearance
+        run: node tools/check_plaza.mjs
       - name: Check the exported Blender geometry and the theatre film
         run: |
           python3 - <<'PY'

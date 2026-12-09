@@ -100,6 +100,16 @@
     if(Math.abs(x)<845&&Math.abs(z-helmCurve(x)+48)<83)return false;
     return z>top+50&&x>-1120&&(z<-3945||Math.abs(x)<175&&passageOpen(gates[0].door,x,z));
   }};
+  if(location.hash==='#plaza-entry'){
+    Object.assign(visitor,{x:1247,z:centreZ,yaw:Math.PI/2,pitch:.015});draw();
+    textFace('portal-name',365,44,1220,-360,centreZ,90,'Civic Rotunda');
+    let returning=false;
+    const returnTimer=setInterval(()=>{
+      if(!returning&&visitor.x<1160&&visitor.x>1070&&Math.abs(visitor.z-centreZ)<175){
+        returning=true;clearInterval(returnTimer);location.assign('oasis-dome.html#from-theatre');
+      }
+    },60);
+  }
   if(location.hash==='#bridge')go();
   if(location.hash==='#screening-theatre')theatre.click();
 })();

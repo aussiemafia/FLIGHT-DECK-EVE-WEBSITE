@@ -16,6 +16,8 @@ ivory=mat('Porcelain ceramic',(.78,.82,.79),.22,.38);chalk=mat('Balcony lip',(.9
 slate=mat('Inlaid graphite',(.051,.082,.094),.43,.49);steel=mat('Brushed titanium',(.28,.37,.40),.68,.35)
 dark=mat('Recessed basalt',(.035,.056,.075),.26);bronze=mat('Champagne anodised metal',(.51,.34,.19),.65)
 aqua=mat('Horizon light',(.18,.84,1));amber=mat('Cove light',(1,.64,.25))
+glazing=mat('Pavilion laminated glass',(.10,.23,.27),.42,.23)
+liner=mat('Inner cabin lining',(.40,.32,.22),.18,.53)
 glass=mat('Overhead glass',(.65,.86,.95));soil=mat('Planting earth',(.075,.105,.052))
 paving=[mat('Limestone '+str(i),(.57+d,.60+d,.57+d),.1,.59) for i,d in enumerate([0,.035,.055,-.025])]
 wood=mat('Ironbark',(.17,.105,.059)); greens=[mat('Leaf '+str(i),c) for i,c in enumerate([(.04,.19,.085),(.11,.32,.105),(.19,.40,.12),(.30,.48,.13),(.06,.25,.19)])]
@@ -78,17 +80,28 @@ for j in range(8):
         for k in range(7):
             a=t+k*2*pi/7; end=a+2*pi/7
             arc(cx,cy,3.2,3.52,lo+.3,lo+3.76,a+.08,end-.18,dark,8)
-            arc(cx,cy,3.52,3.57,lo+1.04,lo+2.99,a+.15,end-.25,steel,7)
+            # The ribbon window projects from a recessed liner, with deep reveals on each side.
+            arc(cx,cy,3.51,3.55,lo+1.02,lo+3.05,a+.13,end-.22,liner,12)
+            arc(cx,cy,3.56,3.62,lo+1.11,lo+2.83,a+.16,end-.25,glazing,14)
+            for h0 in [1.02,2.84]:
+                arc(cx,cy,3.49,3.72,lo+h0,lo+h0+.08,a+.13,end-.22,bronze,12)
+            for edge in [a+.145,(a+end)/2,end-.235]:
+                arc(cx,cy,3.53,3.70,lo+1.04,lo+2.92,edge-.009,edge+.009,steel,2)
+            # A shallow pocket and warm fixture are set into the overhang.
+            arc(cx,cy,rad-.74,rad-.36,lo+3.64,lo+3.71,a+.065,end-.06,slate,9)
+            arc(cx,cy,rad-.58,rad-.54,lo+3.615,lo+3.65,a+.10,end-.10,amber,9)
             arc(cx,cy,3.57,3.59,lo+2.89,lo+2.94,a+.16,end-.26,amber,7)
             foot=(cx+(rad-.82)*cos(a),cy+(rad-.82)*sin(a),lo+.50)
             top=(cx+(rad-.34)*cos(a),cy+(rad-.34)*sin(a),lo+3.83)
-            beam(foot,top,.18,steel,.29)
+            beam(foot,top,.18,steel,.29,20)
             if level:
                 arc(cx,cy,rad-.52,rad-.45,lo+.5,lo+1.23,a+.02,end-.025,glass,8)
                 arc(cx,cy,rad-.54,rad-.42,lo+1.23,lo+1.29,a+.02,end-.025,bronze,8)
     tapered(cx,cy,4.56,4.5,13.32,13.53,soil)
     planted_tree(cx,cy,13.53,1.04)
     # Garden courts occupy alternate gaps, leaving axial boulevards through the hall.
+    # Preserve the radial approach from the central court to the arrival stair.
+    if j==6:continue
     a=t+pi/8;gx,gy,_=polar(14.4,a,0)
     tapered(gx,gy,2.45,2.63,0,.52,ivory)
     tapered(gx,gy,2.54,2.42,.52,.65,soil)
@@ -138,9 +151,47 @@ for i in range(8):
     for k in range(8):
         a=k*pi/16;b=(k+1)*pi/16
         beam(polar(34.2*cos(a),t,16.4+18.8*sin(a)),polar(34.2*cos(b),t,16.4+18.8*sin(b)),.22,ivory,n=8)
+# Passage linings are modelled as moulded sections. Units match the walkable passage.
+def rounded_outline(w,h,r,n=5):
+    out=[]
+    for cx,cz,angle in [(w/2-r,h/2-r,0),(-w/2+r,h/2-r,pi/2),(-w/2+r,-h/2+r,pi),(w/2-r,-h/2+r,3*pi/2)]:
+        for j in range(n+1):
+            a=angle+pi*j/(2*n);out.append((cx+r*cos(a),cz+r*sin(a)))
+    return out
+def moulded_panel(side,along,level,width,height,profile):
+    rings=[]
+    for depth,inset,corner,finish in profile:
+        rings.append([(side*depth,-(along+u),level+v) for u,v in rounded_outline(width-2*inset,height-2*inset,corner)])
+    n=len(rings[0])
+    for k in range(len(rings)-1):
+        patch(rings[k]+rings[k+1],[(j,(j+1)%n,n+(j+1)%n,n+j) for j in range(n)],profile[k][3])
+    patch(rings[-1],[tuple(range(n))],profile[-1][3])
+for side in [-1,1]:
+    for along in [14.51,16.38,18.25]:
+        moulded_panel(side,along,1.69,1.69,2.68,[(2.30,0,.17,steel),(2.22,.045,.15,ivory),(2.205,.11,.12,slate),(2.21,.14,.12,ivory)])
+        moulded_panel(side,along,1.63,1.27,.64,[(2.20,0,.085,steel),(2.12,.035,.075,bronze),(2.18,.085,.04,dark)])
+        for j in range(5):
+            z=1.44+j*.093;d0=side*2.135;d1=side*2.168
+            patch([(d0,-along-.51,z+.022),(d0,-along+.51,z+.022),(d1,-along+.51,z-.009),(d1,-along-.51,z-.009)],[(0,1,2,3)],steel)
+        for h in [0.64,2.79]:
+            moulded_panel(side,along,h,1.32,.087,[(2.20,0,.032,slate),(2.16,.012,.022,steel),(2.155,.026,.012,amber)])
+for along in [13.67,15.50,17.35,19.07]:
+    def arch(w,h,r):
+        pts=[(-w,0),(-w,h-r)]
+        pts.extend([(-w+r-r*cos(a*pi/20),h-r+r*sin(a*pi/20)) for a in range(1,11)])
+        pts.extend([(w-r+r*sin(a*pi/20),h-r+r*cos(a*pi/20)) for a in range(11)])
+        return pts+[(w,0)]
+    loops=[]
+    for width,high,depth in [(2.29,3.29,-.115),(2.09,3.11,-.115),(2.04,3.06,-.075),(2.04,3.06,.075),(2.10,3.12,.115),(2.29,3.29,.115)]:
+        loops.append([(x,-along+depth,z) for x,z in arch(width,high,.41)])
+    n=len(loops[0])
+    for k,finish in enumerate([ivory,steel,slate,steel,ivory,slate]):
+        patch(loops[k]+loops[(k+1)%len(loops)],[(j,j+1,n+j+1,n+j) for j in range(n-1)],finish)
 mesh=bpy.data.meshes.new('Oasis civic rotunda');mesh.from_pydata(verts,[],faces);mesh.materials.clear()
 for m in materials:mesh.materials.append(m)
 mesh.polygons.foreach_set('material_index',indices);mesh.update()
+mesh.polygons.foreach_set('use_smooth',[idx not in greens for idx in indices])
+mesh.set_sharp_from_angle(angle=math.radians(34))
 obj=bpy.data.objects.new('Civic rotunda • architecture and planted courts',mesh);bpy.context.collection.objects.link(obj)
 bpy.context.view_layer.objects.active=obj;obj.select_set(True)
 bpy.ops.wm.save_as_mainfile(filepath=str(target/'oasis-rotunda.blend'),compress=True)
