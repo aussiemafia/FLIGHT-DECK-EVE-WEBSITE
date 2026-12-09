@@ -1,6 +1,6 @@
 import * as T from './assets/engine/three.mjs';
 
-export async function plantBeds(scene, plants) {
+export async function plantBeds(scene, plants, unitScale=1) {
   const reply=await fetch('assets/interior/deck-botany.glb');
   if(!reply.ok)throw Error('Botanical models could not load');
   const bytes=await reply.arrayBuffer(),header=new DataView(bytes);
@@ -25,7 +25,7 @@ export async function plantBeds(scene, plants) {
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.67,side:T.DoubleSide});
   const groups=new Map(),pairs=[],obj=new T.Object3D();
   for(const plant of plants){
-    const key=plant.species+'/'+Math.floor(plant.z/1200)+'/'+Math.sign(plant.x);
+    const key=plant.species+'/'+Math.floor(plant.z/(1200*unitScale))+'/'+Math.sign(plant.x);
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(plant);
   }
@@ -43,7 +43,7 @@ export async function plantBeds(scene, plants) {
   return (x,z)=>{
     for(const [high,low] of pairs){
       const c=high.boundingSphere.center,d=Math.hypot(x-c.x,z-c.z);
-      high.visible=d<1450;low.visible=!high.visible&&d<7600;
+      high.visible=d<800*unitScale;low.visible=!high.visible&&d<7600*unitScale;
     }
   };
 }
