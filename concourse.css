@@ -114,3 +114,5 @@ body #cinema-controls:not([open]){display:block}
 body #cinema-controls:not([open])>:not(summary),body #cinema-controls[hidden]{display:none}
 #cinema-controls summary{cursor:pointer}
 #cinema-controls[open] summary{width:100%}
+
+.auditorium-wall{background:repeating-linear-gradient(90deg,#202a3a 0 12px,#293345 13px 18px)}

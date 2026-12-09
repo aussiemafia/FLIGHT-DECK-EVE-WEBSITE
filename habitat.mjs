@@ -194,22 +194,43 @@ export async function installHabitat(scene) {
     for(const side of [-1,1])
       place(box,blue,(x0+x1)/2,height+.5,-5040+side*74,Math.min(48,x1-x0-6),1,2);
   }
-  // A shallow acoustic vault closes the auditorium across the full screen width.
-  const acoustic=new T.MeshStandardMaterial({color:0x38435a,roughness:.92});
-  const roofHeight=z=>466+38*(1-(z/710)**2);
-  for(let i=0;i<16;i++){
-    const a=-710+i*88.75,b=a+88.75,ya=roofHeight(a),yb=roofHeight(b);
-    const tilt=Math.atan2(yb-ya,b-a),len=Math.hypot(b-a,yb-ya);
-    // Local Z follows the roof profile; each panel overlaps its neighbour at the top.
-    place(box,acoustic,1985,(ya+yb)/2+7,-5040+(a+b)/2,1630,14,len+1,0,0,undefined,-tilt);
-    if(i===2||i===13)
-      place(box,blue,1975,(ya+yb)/2-2,-5040+(a+b)/2,1510,3,4);
+  const acoustic=new T.MeshStandardMaterial({color:0x22334b,roughness:.94});
+  const lining=new T.MeshStandardMaterial({color:0x172438,roughness:.89});
+  place(box,lining,2830,1058,-5040,3320,18,2100);
+  place(box,lining,4482,524,-5040,16,1048,2100);
+  for(const side of [-1,1]){
+    const z=-5040+side*1046;
+    place(box,lining,2830,525,z,3320,1050,8);
+    place(box,lining,1176,525,-5040+side*630,12,1050,840);
+    for(let i=0;i<43;i++){
+      const x=1210+i*76;
+      place(box,acoustic,x,510,z-side*15,35,973,32,side*.13);
+      if(i%4===0)place(box,blue,x,540,z-side*34,3,220,3);
+    }
+    // Three bowed, layered ceiling coves sweep across the house towards the proscenium.
+    for(let k=0;k<3;k++){
+      const points=[];
+      for(let i=0;i<=42;i++){
+        const u=i/42;
+        points.push(new T.Vector3(1180+u*3300,995-k*23,-5040+side*(215+k*285+138*Math.sin(u*Math.PI*1.4))));
+      }
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
+        const mid=a.clone().add(b).multiplyScalar(.5);
+        place(box,acoustic,mid.x,mid.y,mid.z,Math.hypot(dx,dz)+2,32,108,-Math.atan2(dz,dx));
+        place(box,blue,mid.x,mid.y-17,mid.z-side*44,Math.hypot(dx,dz)+1,3,4,-Math.atan2(dz,dx));
+      }
+    }
+    // Suspended line arrays attach to the overhead structure with twin steel drops.
+    for(const off of [-15,15])place(box,steel,4070+off,937,-5040+side*925,5,220,5);
+    for(let k=0;k<6;k++)place(box,lining,4070-k*2,812-k*27,-5040+side*925,50,25,70,0,-k*.026);
+    for(let n=0;n<3;n++)place(box,blue,4016+n*8,34+n*14,-5040,4,3,450);
   }
-  // A continuous plinth meets the screen bezel and the finished stage.
-  place(box,steel,2671,62,-5040,22,32,1180);
-  place(box,steel,2673,270,-5040,24,385,1180);
-  for(const side of [-1,1])for(const y of [280,410])
-    place(box,blue,1980,y,-5040+side*696,1450,4,5);
+  place(box,lining,1176,685,-5040,12,730,420);
+  place(box,steel,4363,487,-5040,24,785,1840);
+  place(box,lining,4367,92,-5040,32,28,1840);
+  place(box,steel,4160,129,-5300,41,98,48);
+  place(box,acoustic,4151,181,-5300,67,10,77,0,-.12);
   finish();
   return plantBeds(scene,plants);
 }

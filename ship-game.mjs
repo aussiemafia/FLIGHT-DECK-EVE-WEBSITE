@@ -1,5 +1,5 @@
-import {installHabitat} from './habitat.mjs?v=theatre44';
-import {buildSeat} from './upholstery.mjs?v=lounges41';
+import {installHabitat} from './habitat.mjs?v=oasis45';
+import {buildSeat,buildCinemaSeat} from './upholstery.mjs?v=oasis45';
 import {loadAlcove} from './alcove.mjs?v=walk39';
 import {loadStewardParts,stewardModel} from './robot-rig.mjs?v=botany43';
 import {hearthFire} from './hearth-shader.mjs';
@@ -14,10 +14,10 @@ async function launch(){
   render.outputColorSpace=T.SRGBColorSpace;render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.16;
   const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,8,60000),loader=new T.TextureLoader();
   const updateHabitat=await installHabitat(scene);
-  const auditoriumSeat=buildSeat({fabric:0x254874,theatre:true}), loungeSeat=buildSeat({fabric:0xa29b8a,detail:0});
+  const auditoriumSeat=buildCinemaSeat(true), loungeSeat=buildSeat({fabric:0xa29b8a,detail:0});
   const loungeSofa=buildSeat({fabric:0xcfb295,places:3}), charcoalSofa=buildSeat({fabric:0x46555b,places:3});
   const upholsteredChair=buildSeat({fabric:0xbca990});
-  const distantTheatre=buildSeat({fabric:0x254874,theatre:true,detail:0});
+  const distantTheatre=buildCinemaSeat(false);
   const chairShapes=new Set([distantTheatre,auditoriumSeat,loungeSeat,loungeSofa,charcoalSofa,upholsteredChair]);
   const seatFinish=new T.MeshStandardMaterial({vertexColors:true,roughness:.80,side:T.DoubleSide});
   const textures=new Map(),owned=new Map(),models=new Map(),pilots=new Map(),forest=new Map();
@@ -26,8 +26,8 @@ async function launch(){
   const seatBatches=[auditoriumSeat,distantTheatre].map(geometry=>{
     const mesh=new T.InstancedMesh(geometry,seatFinish,theatreSeats.length);
     mesh.computeBoundingSphere();
-    mesh.boundingSphere.center.set(1800,85,-5040);
-    mesh.boundingSphere.radius=950;
+    mesh.boundingSphere.center.set(2920,180,-5040);
+    mesh.boundingSphere.radius=1600;
     mesh.count=0;scene.add(mesh);return mesh;
   });
   const chairPose=new T.Object3D();
@@ -241,7 +241,7 @@ async function launch(){
   function make(el){
     const g=el.geometry,k=el.classList,w=g.w,h=g.h;
     if(k.contains('promenade-shell')&&g.x===0&&g.z>-3900&&g.z<5550)return;
-    if(k.contains('theatre-roof')||k.contains('theatre-tread')||k.contains('theatre-riser'))return;
+    if(k.contains('auditorium-wall')||k.contains('theatre-roof')||k.contains('theatre-tread')||k.contains('theatre-riser'))return;
     if(k.contains('exterior-pane')||k.contains('reflection'))return;
     let o;
     if(k.contains('flight-seat')){

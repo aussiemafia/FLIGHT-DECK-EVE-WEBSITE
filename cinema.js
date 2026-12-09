@@ -33,7 +33,7 @@
   function volume(){
     const isTheatre=anchor===window.theatreScreen,inside=window.liveHelm.inCinema(),g=anchor.geometry;
     const d=isTheatre&&!inside?1606+Math.hypot(visitor.x-1170,visitor.z+5040):Math.hypot(visitor.x-g.x,visitor.z-g.z);
-    const fall=Math.max(0,1-d/3200),door=!isTheatre||inside?1:.27+.73*(window.theatreDoor?.aperture||0);
+    const fall=Math.max(0,1-d/(isTheatre?5200:3200)),door=!isTheatre||inside?1:.27+.73*(window.theatreDoor?.aperture||0);
     const gain=window.shipAudio.volume*fall*fall*door*(document.hidden?0:1);
     file.volume=gain;if(ready)player.setVolume(Math.round(100*gain));
   }
