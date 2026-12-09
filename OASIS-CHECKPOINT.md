@@ -1,5 +1,13 @@
 # Oasis development checkpoint
 
+## Current walkable station
+
+Walk forward from the plaza, through the open pavilion and directly into the 98-seat auditorium. The dome, corridor and auditorium share geometry, camera and walking state. The door reader accepts 1, 1, 3, Enter. The host selects media on the projection screen. Its Copy link control creates a private invitation token. Visitors without the invitation can use My subject to play personal media on their own screen. The public crew service supplies synchronized room state and serves a pinned public repository revision at /aboard/. The host and invited visitor were exercised in separate live tabs. Academy, flight deck and concourse still use page transitions. The latest software-renderer walkthrough reached the screen without reloading, but did not establish 20–30 FPS.
+
+The Academy uses one depth buffer for the floor, walls and chairs. Five teaching rooms support clickable wall displays, exercises, science labs and personal subject links. Maintain the reference footage’s recessed hardware, curved wall returns, strong sightlines and clear approaches to every door. Regional movement and seated contact heights use real floor and cushion heights.
+
+## Previous development notes
+
 ## Walkable plaza and theatre
 
 Build 04d541d is deployed to the development preview. On open plaza paving, face the signed passage and walk forward to the theatre. Walk back through the same door to return. Both crossings were verified in the hosted browser using movement keys. Eight plaza benches support sitting and standing. Three physical lesson screens expose 17 lessons. Station music is a quiet 80-second stereo score.
