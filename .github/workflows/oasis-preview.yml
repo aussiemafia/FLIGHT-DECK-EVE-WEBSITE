@@ -25,3 +25,7 @@ jobs:
           assert pathlib.Path("assets/exhibits/orbital-dawn.mp4").stat().st_size > 1000
           print("Verified rotunda geometry and theatre media")
           PY
+      - name: Show the walkable preview
+        run: |
+          echo '## [Open the Oasis dome](https://oasis-theatre-preview-mw.markdavidwray1972.chatgpt.site/oasis-dome.html)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Enter the screening theatre](https://oasis-theatre-preview-mw.markdavidwray1972.chatgpt.site/concourse.html#screening-theatre)' >> "$GITHUB_STEP_SUMMARY"
