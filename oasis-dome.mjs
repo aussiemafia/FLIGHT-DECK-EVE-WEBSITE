@@ -149,7 +149,12 @@ function enterWithMusic(e){
 }
 window.addEventListener('pointerdown',enterWithMusic);window.addEventListener('keydown',enterWithMusic);
 async function open(){
-  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  let renderer;
+  try {
+    renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  } catch (cause) {
+    throw new Error('WebGL 2 could not initialize. Check browser hardware acceleration.',{cause});
+  }
   const idealRatio=()=>Math.min(devicePixelRatio,2,Math.max(1,Math.sqrt(4200000/(innerWidth*innerHeight))));
   renderer.setPixelRatio(idealRatio());renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
@@ -177,8 +182,9 @@ async function open(){
   const activities=installActivities(scene,observer,keys);
   const drawCrew=domeCrew(scene,observer,activities,()=>activities.theatreSeat?landing(observer.x,observer.z):observer.footY);
   crewClear=drawCrew.clear;
-  const projectAcademy=academyDisplays(T,camera,classrooms);
+  // installDisplayControls creates .display-camera; academy panels need it first.
   const projectControls=installDisplayControls(T,scene,camera,activities,theatreScreen);
+  const projectAcademy=academyDisplays(T,camera,classrooms);
   scene.add(new T.HemisphereLight(0xe0f3ff,0xb4a189,1.25));
   const sun=new T.DirectionalLight(0xffebc9,2.72);sun.position.set(-21,47,16);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:.5,far:135});sun.shadow.camera.updateProjectionMatrix();
@@ -221,4 +227,4 @@ async function open(){
   }
   status.hidden=true;requestAnimationFrame(update);
 }
-open().catch(e=>{console.error(e);status.textContent='The rotunda could not start. Reload this page with WebGL enabled.'});
+open().catch(e=>{console.error(e);status.hidden=false;status.textContent='The rotunda could not start: '+(e?.message||String(e));});
