@@ -1,9 +1,10 @@
 'use strict';
 (()=>{
   const titles=[['Equinox','LJuh14jJxEU'],['Havoc','foz5YeLTe3M'],['This is EVE','e2X1MIR1KMs']];
-  const bar=document.createElement('div');bar.id='cinema-controls';bar.hidden=true;
+  const bar=document.createElement('details');bar.id='cinema-controls';bar.hidden=true;
   const name=document.createElement('span'),previous=document.createElement('button'),play=document.createElement('button'),next=document.createElement('button'),link=document.createElement('a');
-  previous.textContent='Previous';play.textContent='Play film';next.textContent='Next';link.textContent='YouTube';link.target='_blank';link.rel='noopener';bar.append(name,previous,play,next,link);document.body.append(bar);const browse=document.createElement('button');browse.textContent='Screen media';bar.append(browse);
+  previous.textContent='Previous';play.textContent='Play film';next.textContent='Next';link.textContent='YouTube';link.target='_blank';link.rel='noopener';const summary=document.createElement('summary');summary.textContent='Film controls';
+  bar.append(summary,name,previous,play,next,link);document.body.append(bar);const browse=document.createElement('button');browse.textContent='Screen media';bar.append(browse);
   let anchor=window.theatreScreen,external=null,customTitle='',direct=false;
   browse.onclick=()=>window.stationMediaMenu?.(anchor,anchor===window.theatreScreen?null:currentRoom);
   const screen=document.createElement('div');screen.className='in-glass-player';screen.hidden=true;
@@ -32,7 +33,7 @@
   function volume(){
     const isTheatre=anchor===window.theatreScreen,inside=window.liveHelm.inCinema(),g=anchor.geometry;
     const d=isTheatre&&!inside?1606+Math.hypot(visitor.x-1170,visitor.z+5040):Math.hypot(visitor.x-g.x,visitor.z-g.z);
-    const fall=Math.max(0,1-d/3200),door=!isTheatre||inside?1:.27+.73*(window.theatreDoor?.aperture||0);
+    const fall=Math.max(0,1-d/(isTheatre?5200:3200)),door=!isTheatre||inside?1:.27+.73*(window.theatreDoor?.aperture||0);
     const gain=window.shipAudio.volume*fall*fall*door*(document.hidden?0:1);
     file.volume=gain;if(ready)player.setVolume(Math.round(100*gain));
   }
@@ -40,16 +41,37 @@
   function toggle(){unlocked=true;if(direct){if(file.paused)file.play().catch(()=>{});else file.pause();return}if(!ready){wanted=true;start()}else if(wanted&&!failed){wanted=false;player.pauseVideo()}else{wanted=true;failed=false;player.playVideo()}refresh()}
   previous.onclick=()=>change(-1);next.onclick=()=>change(1);play.onclick=toggle;refresh();
   window.stationCinema={next:()=>change(1),toggle,yieldScreen(el){if(el===anchor&&el!==window.theatreScreen){file.pause();if(ready)player.pauseVideo();attach(window.theatreScreen);direct=false;file.hidden=true;external=null;customTitle='';near=false;wanted=false;refresh()}},
-    present(el,entry){attach(el||window.theatreScreen);customTitle=entry[0];direct=entry[2]==='file';external=direct?null:entry[3];failed=false;wanted=true;unlocked=true;
+    present(el,entry){if(family)family.hidden=true;attach(el||window.theatreScreen);customTitle=entry[0];direct=entry[2]==='file';external=direct?null:entry[3];failed=false;wanted=true;unlocked=true;
       if(direct){if(ready)player.pauseVideo();file.loop=entry[3].startsWith('assets/exhibits/');file.src=entry[3];file.hidden=false;file.play().catch(()=>{wanted=false;refresh()})}
       else{file.pause();file.hidden=true;start();if(ready)player.loadVideoById(external)}
       refresh()}
   };
+  let family=null;
+  const familyButton=document.createElement('button');familyButton.textContent='Family theatre · Door code';bar.append(familyButton);
+  window.openFamilyScreen=key=>{
+    attach(window.theatreScreen);file.pause();if(ready)player.pauseVideo();
+    wanted=false;if(!family){family=document.createElement('div');family.className='in-glass-player family-screen';anchor.append(family);window.mountStationPlayer(family)}
+    if(typeof key==='string'){
+      const keypadFrame=family.querySelector('iframe'),origin=new URL(window.familyTheatre).origin;
+      const send=()=>keypadFrame.contentWindow.postMessage({keypad:key},origin);
+      if(keypadFrame.dataset.ready)send();else keypadFrame.addEventListener('load',()=>{keypadFrame.dataset.ready='1';send()},{once:true});
+    }
+    family.hidden=false;anchor.classList.add('playing-in-glass');screen.hidden=true;
+    // At the door the keypad is readable in a close-up. Return the same player to
+    // the projection surface when the visitor dismisses it and takes a seat.
+    if(document.querySelector('.family-close'))return;family.classList.add('family-keypad');document.body.classList.add('keypad-open');
+    const close=document.createElement('button');close.textContent='Return to theatre';close.className='family-close';document.body.append(close);
+    close.onclick=()=>{family.classList.remove('family-keypad');document.body.classList.remove('keypad-open');close.remove();view.focus()};
+
+  };
+  familyButton.onclick=()=>family?window.openFamilyScreen():window.stationDoor.inspect();
+  if(location.hash==='#keypad-admitted')window.openFamilyScreen('admit');
   const unlock=()=>{unlocked=true};window.addEventListener('pointerdown',unlock,{once:true});window.addEventListener('keydown',unlock,{once:true});
   setInterval(()=>{
     const cinema=anchor===window.theatreScreen,inside=cinema?window.liveHelm.inCinema():!anchor.hidden&&Math.hypot(visitor.x-anchor.geometry.x,visitor.z-anchor.geometry.z)<1650;
     const close=inside||(cinema&&Math.hypot(visitor.x-1170,visitor.z+5040)<1450);
     if(!anchor.isConnected||(!cinema&&!close)){window.stationCinema.yieldScreen(anchor);return}
+    if(family&&!family.hidden){bar.hidden=!inside;anchor.classList.add('playing-in-glass');screen.hidden=true;if(!inside&&!family.classList.contains('family-keypad'))family.hidden=true;return}
     bar.hidden=!inside||record.open||menu.open||byId('lesson-panel').open||byId('media-browser').open;
     volume();if(close&&unlocked&&!failed&&!direct)start();
     if(ready&&!direct&&close!==near){if(close&&wanted)player.playVideo();else player.pauseVideo()}near=close;

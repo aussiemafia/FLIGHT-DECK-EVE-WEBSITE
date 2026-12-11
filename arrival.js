@@ -17,6 +17,7 @@ function plane(kind,w,h,x,y,z,ry=0,rx=0){
 function polygon(cx,cz,r,n,heading){return Array.from({length:n},(_,i)=>{const a=heading+(i-.5)*2*Math.PI/n;return [cx+r*Math.sin(a),cz-r*Math.cos(a)]})}
 function plate(points,cx,cz,r,y,kind){
  const el=plane(kind,2*r,2*r,cx,y,cz,0,Math.PI/2);
+ el.dataset.outline=JSON.stringify(points.map(([x,z])=>[x-cx,cz-z]));
  el.style.clipPath='polygon('+points.map(([x,z])=>((x-cx+r)/(2*r)*100)+'% '+((z-cz+r)/(2*r)*100)+'%').join(',')+')';
 }
 // The wall's local Z points into the room. Extrude the same opening towards space.
@@ -29,6 +30,11 @@ function panelVolume(x,z,turn,u,mid,w,h,thick){
  const surface=(kind,width,height,offset,y,d,twist=0,tilt=0)=>
    localFace(kind,width,height,x,y,z,turn,offset,d,twist,tilt);
  const inner=surface('wall',w,h,u,mid,0);
+ if(h>210&&w>30){
+   surface('reveal',w-3,12,u,-38,3);
+   surface('light-strip',w-9,2,u,-224,4);
+   surface('vent-well',w-4,12,u,-8,2);
+ }
  // Sample the same full-height cladding across piers, sills and lintels.
  inner.style.backgroundPosition='center, '+(w/2-u-167)+'px '+(h/2-mid-270)+'px';
  inner.style.setProperty('--shade',(.12+.10*(1-Math.cos(turn-.7))).toFixed(2));
@@ -113,6 +119,12 @@ function observationDeck(room,r){
  for(let i=1;i<corners.length;i++){
    const a=corners[i],b=corners[(i+1)%corners.length],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
    const dx=b[0]-a[0],dz=b[1]-a[1],w=Math.hypot(dx,dz),t=Math.atan2(-dz,dx);
+   if(i===3){
+     terrace.exit={x:mx,z:mz};
+     for(const side of [-1,1])localFace('flute',13,232,mx,-116,mz,t,side*84,0);
+     localFace('sign',176,27,mx,-238,mz,0,0).textContent='Oasis dome';
+     continue;
+   }
    plane('deck-edge',w,34,mx,17,mz,t);
    plane('rail-glass',w,68,mx,-34,mz,t);
    plane('rail-cap',w,7,mx,-70,mz,t);
@@ -165,7 +177,8 @@ function makeConsole(el,title){
  el.append(ui);return ui;
 }
 function openCoursePanel(room){
- const {ui,wx,wz,turn}=room.terminal;
+ const {wx,wz,turn}=room.terminal;
+ const ui=room.terminal.ui;
  // Stand within reading distance, facing the same physical panel.
  const distance=150;Object.assign(pos,{x:wx+distance*Math.sin(turn),z:wz+distance*Math.cos(turn),yaw:-turn,pitch:.14});
  keys.clear();room.lesson=0;room.page=0;
@@ -176,10 +189,41 @@ function openCoursePanel(room){
    const body=document.createElement('p');body.textContent=room.page?exercise:copy;ui.append(body);
    const bar=document.createElement('div');ui.append(bar);
    screenButton(bar,room.page?'Briefing':'Exercise',()=>{room.page=1-room.page;show()});
+   screenButton(bar,'Science lab',()=>scienceLesson(ui,show));
+   screenButton(bar,'My subject',()=>window.openSubjectScreen(ui));
+   if(room.page){
+     const checks=[
+       ['For the next system, use…','a stargate','a station dock'],
+       ['To return through a wormhole, save…','the far-side connection','a nearby planet'],
+       ['A yield estimate should include…','hauling time','mining time alone'],
+       ['Before accepting a mission, inspect…','the objective and location','the agent portrait'],
+       ['A shield broadcast goes to…','a logistics pilot','a salvager']
+     ];
+     const [question,correct,wrong]=checks[rooms.indexOf(room)];
+     const quiz=document.createElement('div'),feedback=document.createElement('span');quiz.append(question+' ');ui.insertBefore(quiz,bar);
+     for(const answer of (rooms.indexOf(room)%2?[wrong,correct]:[correct,wrong]))screenButton(quiz,answer,()=>feedback.textContent=answer===correct?' Correct. Apply this in the exercise above.':' Review the briefing and try again.');
+     quiz.append(feedback);
+   }
    screenButton(bar,'Next subject',()=>{room.lesson=(room.lesson+1)%topics.length;room.page=0;show()});
    screenButton(bar,'Finish',()=>{ui.replaceChildren();screenButton(ui,'Study '+room.topic[0],()=>openCoursePanel(room));view.focus()});
  }
  show();draw();
+}
+function scienceLesson(ui,back){
+ const labs=[
+   ['Orbital periods','Two satellites travel around the same planet in circular orbits. The outer orbit has twice the radius. Its period scales with radius to the power of 3/2.','If the inner satellite takes 2 hours, roughly how long does the outer one take?',['4 hours','5.7 hours'],1,'Multiply 2 hours by 2 raised to the power of 1.5. The outer satellite travels farther at a lower speed.'],
+   ['Station acoustics','Parallel hard walls reflect sound back and forth. An absorbent wall lining converts part of the sound energy into heat.','Speech in the lecture room is hard to understand because the last syllable keeps echoing. Which change addresses the cause?',['Increase speaker volume','Add absorption to the reflecting walls'],1,'The lining reduces the reflected sound that overlaps the next syllable.'],
+   ['Garden irrigation','The garden has 12 planting trays. Each needs 1.5 litres per day. The reservoir holds 36 litres.','How many days will the reservoir last at that rate?',['2 days','3 days'],0,'The trays use 18 litres per day. Divide the 36-litre supply by 18.']
+ ];
+ let index=0;
+ function paint(){
+   const [title,brief,q,choices,correct,why]=labs[index];ui.replaceChildren();
+   const h=document.createElement('strong'),p=document.createElement('p'),question=document.createElement('p'),feedback=document.createElement('p'),options=document.createElement('div'),controls=document.createElement('div');
+   h.textContent=title;p.textContent=brief;question.textContent=q;ui.append(h,p,question,options,feedback,controls);
+   choices.forEach((label,i)=>screenButton(options,label,()=>{feedback.textContent=i===correct?why:'Try again. Use the information above.'}));
+   screenButton(controls,'Next lab',()=>{index=(index+1)%labs.length;paint()});screenButton(controls,'My subject',()=>window.openSubjectScreen(ui));screenButton(controls,'Return',back);
+ }
+ paint();
 }
 function roundedSection(points,i,trim=65){
  const b=points[i],a=points[(i+points.length-1)%points.length],c=points[(i+1)%points.length];
@@ -212,7 +256,7 @@ for(const [name,yaw,pitch] of [['pz',0,0],['px',-90,0],['nz',180,0],['nx',90,0],
 const radius=540,hub=polygon(0,0,radius,10,0),edge=2*radius*Math.sin(Math.PI/10);
 plate(hub,0,0,radius,0,'floor');plate(hub,0,0,radius,-270,'roof');
 // A brass armillary encloses a faceted crystal above a stone instrument plinth.
-const instrument={x:-140,z:-30};
+const instrument={x:0,z:0};
 function armillary(){
  const {x,z}=instrument,n=10,r=62;
  const top=polygon(x,z,r,n,0);
@@ -239,7 +283,13 @@ function armillary(){
 armillary();
 for(let i=0;i<10;i++){
  const a=hub[i],b=hub[(i+1)%10],heading=i*Math.PI/5;
- if(i%2){segment(a,b,0,0,'wall','window');continue}
+ if(i%2){
+   const wall=segment(a,b,0,0,'wall','window');
+   localFace('vent-well',170,32,wall.x,-31,wall.z,wall.turn,0,3);
+   for(let k=0;k<5;k++)localFace('vent-blade',158,4,wall.x,-20-k*5,wall.z,wall.turn,0,5,0,-.38);
+   localFace('light-strip',220,3,wall.x,-222,wall.z,wall.turn,0,3);
+   continue;
+ }
  const topic=subjects[i/2],rr=edge/(2*Math.sin(Math.PI/8)),distance=radius*Math.cos(Math.PI/10)+rr*Math.cos(Math.PI/8);
  const cx=distance*Math.sin(heading),cz=-distance*Math.cos(heading),poly=polygon(cx,cz,rr,8,heading+Math.PI);
  const room={topic,cx,cz,heading,poly};rooms.push(room);
@@ -253,7 +303,7 @@ for(let i=0;i<10;i++){
  const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
  for(const end of [a,b]){
   const jamb=[mx+(end[0]-mx)*.63,mz+(end[1]-mz)*.63];
-  segment(end,jamb,0,0);segment(jamb,end,cx,cz);
+  segment(end,jamb,0,0);
  }
  portalRim(mx,mz,-heading,edge*.63,270,0,60,true);
  plane('sign',edge*.68,30,mx*.998,-240,mz*.998,-heading).textContent=topic[0];
@@ -263,11 +313,17 @@ for(let i=0;i<10;i++){
   if(j===(i===0?3:4)){
    const dx=Math.sin(wall.turn),dz=Math.cos(wall.turn);
    const surface=plane('art',edge*.57,133,wall.x+4*dx,-147,wall.z+4*dz,wall.turn);
-   surface.style.backgroundImage='url(assets/exhibits/'+topic[2]+'.webp)';
+   surface.dataset.image='assets/exhibits/'+topic[2]+'.webp';surface.style.backgroundImage='url('+surface.dataset.image+')';
    const ui=makeConsole(surface,topic[0]+' teaching screen');room.terminal={ui,wx:wall.x+4*dx,wz:wall.z+4*dz,turn:wall.turn};screenButton(ui,'Study '+topic[0],()=>openCoursePanel(room));
    plane('sign',edge*.57,26,wall.x+5*dx,-45,wall.z+5*dz,wall.turn).textContent=topic[0];
   }
  }
+ const display=localFace('art',95,80,mx,-140,mz,-heading,edge*.405,5);
+ display.dataset.image='assets/exhibits/'+topic[2]+'.webp';display.style.backgroundImage='url('+display.dataset.image+')';
+ const dx=Math.sin(-heading),dz=Math.cos(-heading);
+ room.entryUi=makeConsole(display,topic[0]+' entrance');screenButton(room.entryUi,'Study '+topic[0],()=>openCoursePanel(room));
+ room.entry={x:mx+Math.cos(-heading)*edge*.405+5*dx,z:mz-Math.sin(-heading)*edge*.405+5*dz};
+ localFace('sign',99,18,mx,-87,mz,-heading,edge*.405,6).textContent=topic[0];
  if(i===2||i===8){
    const sn=Math.sin(heading),cs=Math.cos(heading),distance=-75;
    room.projection={x:cx+sn*distance,z:cz-cs*distance};
@@ -285,15 +341,29 @@ for(let i=0;i<10;i++){
  button.onclick=()=>{Object.assign(pos,{x:cx-Math.sin(heading)*115,z:cz+Math.cos(heading)*115,yaw:heading,pitch:0});menu.close();draw();view.focus()};
  document.querySelector('#dest').append(button);
 }
+if(new URLSearchParams(location.search).get('entry')==='dome'){
+ Object.assign(pos,{x:terrace.exit.x,z:terrace.exit.z+45,yaw:Math.PI,pitch:0});
+}
+let exitingAcademy=false;
 function draw(){
+ if(!exitingAcademy&&Math.abs(pos.x-terrace.exit.x)<81&&pos.z<=terrace.exit.z+8){
+   exitingAcademy=true;location.assign('oasis-dome.html#from-academy');return;
+ }
  const f=Math.max(240,Math.min(innerHeight*.82,innerWidth*.82));view.style.perspective=f+'px';skyLayer.style.perspective=f+'px';
  camera.style.transform='translateZ('+f+'px) rotateX('+pos.pitch+'rad) rotateY('+pos.yaw+'rad)';
  world.style.transform='translate3d('+(-pos.x)+'px,'+(eye+deckLevel(pos.x,pos.z))+'px,'+(-pos.z)+'px)';
  skyCamera.style.transform='translateZ('+f+'px) rotateX('+pos.pitch+'rad) rotateY('+pos.yaw+'rad)';
  renderSeats?.(f);checkProjection();
- active=rooms.find(r=>Math.hypot(pos.x-r.cx,pos.z-r.cz)<410);
- document.querySelector('#location').textContent=onDeck()?'Observation deck':active?active.topic[0]:'Academy rotunda';
- learn.hidden=!active||onDeck();
+ active=rooms.find(r=>Math.hypot(pos.x-r.cx,pos.z-r.cz)<410||Math.hypot(pos.x-r.entry.x,pos.z-r.entry.z)<205);
+ for(const r of rooms){
+   if(!r.terminal)continue;
+   const near=Math.hypot(pos.x-r.cx,pos.z-r.cz)<480;
+   r.terminal.ui.parentElement.classList.toggle('glass-active',near);
+   r.drill?.parentElement.classList.toggle('glass-active',near);
+   if(r.entryUi)r.entryUi.parentElement.classList.toggle('glass-active',Math.hypot(pos.x-r.entry.x,pos.z-r.entry.z)<270);
+ }
+ document.querySelector('#location').textContent=onDeck()?'Observation deck':active&&Math.hypot(pos.x-active.cx,pos.z-active.cz)<410?active.topic[0]:'Academy rotunda';
+ learn.hidden=!active||onDeck();if(active)learn.textContent='E · '+active.topic[0];
 }
 function checkProjection(){
  const r=rooms.find(room=>room.projection&&Math.hypot(pos.x-room.projection.x,pos.z-room.projection.z)<65);
@@ -345,7 +415,7 @@ function hold(k){keys.add(k);if(!pending){last=performance.now();pending=request
 function lesson(){if(active&&!onDeck())openCoursePanel(active)}
 learn.onclick=lesson;document.querySelector('#directory').onclick=()=>{keys.clear();menu.showModal()};
 document.querySelector('#close').onclick=()=>menu.close();
-document.addEventListener('keydown',e=>{if(menu.open||e.ctrlKey||e.metaKey||e.altKey)return;
+document.addEventListener('keydown',e=>{if(e.target.matches?.('input,textarea,select')||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.length===1?e.key.toLowerCase():e.key;
  if(k==='e'){lesson();return}
  if(['w','a','s','d','Shift','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(k)){e.preventDefault();hold(k)}

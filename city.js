@@ -31,7 +31,7 @@
     const pad=face('lift-platform',330,330,x,-4,z,0,90);
     const info=label('console lift-control',156,51,x,-99,z+145,180,'Gallery lift');
     const upper=label('console lift-control',156,51,x,-deckHeight-99,z+145,180,'Promenade');
-    const lift={x,z,pad,side,i};
+    const lift={x,z,pad,side,i,level:0};
     for(const button of [info,upper])interactive.set(button,{name:'Ride gallery lift',action:()=>board(lift)});
     for(const dx of [-180,180]){
       face('lift-post',17,deckHeight+210,x+dx,-(deckHeight+210)/2,z+175);
@@ -41,6 +41,8 @@
   }
   function board(lift){
     if(ride||seated||Math.hypot(visitor.x-lift.x,visitor.z-lift.z)>250)return;
+    // Call the other car to this landing before boarding.
+    lift.level=elevation;
     ride={lift,from:elevation,to:elevation>200?0:deckHeight,time:performance.now()};
     visitor.x=lift.x;visitor.z=lift.z;keys.clear();
   }
@@ -119,7 +121,8 @@
     let pair=[];
     if(lifts.has(i)){
       pair=[makeLift(i,-1,width),makeLift(i,1,width)];
-      const span=(width-460)*2;
+      // The permanent landing meets the inside edges of both moving lift cars.
+      const span=(width-460-165)*2;
       face('upper-deck',span,475,0,-deckHeight,z,0,90);
       for(const edge of [-1,1]){
         face('balustrade',span,96,0,-deckHeight-48,z+edge*235);
@@ -154,20 +157,26 @@
     if(z<start+55)return Math.abs(x)<178&&passageOpen(gardenExit,x,z);
     const i=idx(z),width=widthAt(i),off=Math.abs(z-mids(i));
     if(ride)return false;
-    if(elevation>50)return lifts.has(i)&&off<187&&Math.abs(x)<width-310;
+    if(elevation>50){
+      if(!lifts.has(i)||off>=187)return false;
+      const liftX=width-460;
+      if(Math.abs(x)<=liftX-165)return true;
+      const car=chunks.get(i)?.pair.find(l=>Math.sign(x)===l.side);
+      return !!car&&car.level===deckHeight&&off<145&&Math.abs(x)<liftX+145;
+    }
     if(Math.abs(x)<width-32)return true;
     const room=chunks.get(i)?.room;
     return !!room&&Math.sign(x)===room.side&&off<room.half-30&&Math.abs(x)<width+room.depth-30&&
       (Math.abs(Math.abs(x)-width)>48||off<175&&passageOpen(room.door,x,z));
   }
-  function liftHere(){return chunks.get(idx(visitor.z))?.pair.find(l=>Math.hypot(l.x-visitor.x,l.z-visitor.z)<190)}
+  function liftHere(){return chunks.get(idx(visitor.z))?.pair.find(l=>Math.hypot(l.x-visitor.x,l.z-visitor.z)<225)}
   function update(now){
     stream();
     if(ride){
       const f=Math.min(1,(now-ride.time)/2500);
       elevation=ride.from+(ride.to-ride.from)*(f*f*(3-2*f));
       const {x,z,pad}=ride.lift;pad.style.transform='translate3d('+x+'px,'+(-elevation-4)+'px,'+z+'px) rotateX(90deg)';
-      if(f===1)ride=null;
+      if(f===1){ride.lift.level=elevation;ride=null}
       draw();
     }
     const lift=visitor.z>start&&liftHere();

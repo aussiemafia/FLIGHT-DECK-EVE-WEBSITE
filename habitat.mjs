@@ -25,8 +25,8 @@ export async function installHabitat(scene) {
       if(!store.has(geo))store.set(geo,[]);
       obj.updateMatrix();store.get(geo).push([obj.matrix.clone(),color]);
     }
-    function place(geo,mat,x,y,z,w,h,d,turn=0,tilt=0,color){
-      obj.position.set(x,y,z);obj.rotation.set(0,turn,tilt,'YXZ');obj.scale.set(w,h,d);record(geo,mat,color);
+    function place(geo,mat,x,y,z,w,h,d,turn=0,tilt=0,color,pitch=0){
+      obj.position.set(x,y,z);obj.rotation.set(pitch,turn,tilt,'YXZ');obj.scale.set(w,h,d);record(geo,mat,color);
     }
     function beam(a,b,w,d,mat){
       const dir=new T.Vector3().subVectors(b,a);
@@ -188,17 +188,49 @@ export async function installHabitat(scene) {
   }
   desk.finish();
   const {place,finish}=bay();
-  for(let row=0;row<5;row++){
-    const x=1450+row*178,h=(5-row)*16;
-    for(const side of [-1,1]){
-      place(box,stage,x,h/2,-5040+side*330,178,h,490);
-      place(box,blue,x+88,h-4,-5040+side*330,3,5,490);
-    }
+  for(const {x0,x1,halfWidth,height} of window.liveHelm.platforms){
+    place(box,stage,(x0+x1)/2,height/2,-5040,x1-x0,height,halfWidth*2);
+    // Inset guide lights in the tread, leaving the cross-row path clear.
+    for(const side of [-1,1])
+      place(box,blue,(x0+x1)/2,height+.5,-5040+side*74,Math.min(48,x1-x0-6),1,2);
   }
-  place(box,stage,2550,23,-5040,300,46,1160);
-  place(box,blue,2399,36,-5040,5,7,1150);
-  for(const side of [-1,1])for(const y of [280,410])
-    place(box,blue,1980,y,-5040+side*696,1450,4,5);
+  const acoustic=new T.MeshStandardMaterial({color:0x22334b,roughness:.94});
+  const lining=new T.MeshStandardMaterial({color:0x172438,roughness:.89});
+  place(box,lining,2830,1058,-5040,3320,18,2100);
+  place(box,lining,4482,524,-5040,16,1048,2100);
+  for(const side of [-1,1]){
+    const z=-5040+side*1046;
+    place(box,lining,2830,525,z,3320,1050,8);
+    place(box,lining,1176,525,-5040+side*630,12,1050,840);
+    for(let i=0;i<43;i++){
+      const x=1210+i*76;
+      place(box,acoustic,x,510,z-side*15,35,973,32,side*.13);
+      if(i%4===0)place(box,blue,x,540,z-side*34,3,220,3);
+    }
+    // Three bowed, layered ceiling coves sweep across the house towards the proscenium.
+    for(let k=0;k<3;k++){
+      const points=[];
+      for(let i=0;i<=42;i++){
+        const u=i/42;
+        points.push(new T.Vector3(1180+u*3300,995-k*23,-5040+side*(215+k*285+138*Math.sin(u*Math.PI*1.4))));
+      }
+      for(let i=1;i<points.length;i++){
+        const a=points[i-1],b=points[i],dx=b.x-a.x,dz=b.z-a.z;
+        const mid=a.clone().add(b).multiplyScalar(.5);
+        place(box,acoustic,mid.x,mid.y,mid.z,Math.hypot(dx,dz)+2,32,108,-Math.atan2(dz,dx));
+        place(box,blue,mid.x,mid.y-17,mid.z-side*44,Math.hypot(dx,dz)+1,3,4,-Math.atan2(dz,dx));
+      }
+    }
+    // Suspended line arrays attach to the overhead structure with twin steel drops.
+    for(const off of [-15,15])place(box,steel,4070+off,937,-5040+side*925,5,220,5);
+    for(let k=0;k<6;k++)place(box,lining,4070-k*2,812-k*27,-5040+side*925,50,25,70,0,-k*.026);
+    for(let n=0;n<3;n++)place(box,blue,4016+n*8,34+n*14,-5040,4,3,450);
+  }
+  place(box,lining,1176,685,-5040,12,730,420);
+  place(box,steel,4363,487,-5040,24,785,1840);
+  place(box,lining,4367,92,-5040,32,28,1840);
+  place(box,steel,4160,129,-5300,41,98,48);
+  place(box,acoustic,4151,181,-5300,67,10,77,0,-.12);
   finish();
   return plantBeds(scene,plants);
 }

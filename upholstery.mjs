@@ -77,3 +77,38 @@ export function buildSeat({fabric=0xb99c80, places=1, theatre=false, detail=1}={
   geom.setIndex(indices);geom.computeVertexNormals();geom.computeBoundingSphere();
   return geom;
 }
+
+// Individual upholstered folding seats, with a separate padded back, armrests and fixed pedestal.
+export function buildCinemaSeat(detail){
+  const positions=[],colors=[],indices=[],shade=new T.Color();
+  function pad(cx,cy,cz,w,h,d,lean,color,round=.39){
+    shade.set(color);
+    const cols=detail?18:10,rows=detail?10:6,base=positions.length/3;
+    const power=n=>Math.sign(n)*Math.abs(n)**round;
+    for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+      const lat=(j/rows-.5)*Math.PI,lon=Math.PI*2*i/cols;
+      const ring=power(Math.cos(lat)),x=w*.5*ring*power(Math.cos(lon));
+      const y=h*.5*power(Math.sin(lat)),z=d*.5*ring*power(Math.sin(lon));
+      positions.push(cx+x,cy+y*Math.cos(lean)-z*Math.sin(lean),cz+y*Math.sin(lean)+z*Math.cos(lean));
+      const tone=.81+.19*j/rows;
+      colors.push(shade.r*tone,shade.g*tone,shade.b*tone);
+      if(j<rows&&i<cols){
+        const a=base+j*(cols+1)+i,b=a+cols+1;
+        indices.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
+  }
+  pad(0,4,0,56,8,49,0,0x29333e);
+  pad(0,23,3,20,36,24,0,0x323e50);
+  pad(0,45,-4,76,17,68,-.06,0x244d82);
+  pad(0,83,27,79,86,14,.13,0x152a49);
+  pad(0,83,19,73,80,14,.13,0x345d94);
+  for(const side of [-1,1]){
+    pad(side*42,40,0,7,39,34,0,0x263344);
+    pad(side*42,60,-4,10,9,58,0,0x354253);
+  }
+  const geom=new T.BufferGeometry();
+  geom.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geom.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geom.setIndex(indices);geom.computeVertexNormals();geom.computeBoundingSphere();return geom;
+}

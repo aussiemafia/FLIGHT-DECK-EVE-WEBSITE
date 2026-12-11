@@ -2,7 +2,7 @@
 (()=>{
   const slider=byId('master-gain'),music=byId('music');
   let context,bus,playing=false;
-  const soundtrack=new Audio('assets/orbital-nocturne.ogg');soundtrack.loop=true;soundtrack.preload='none';
+  const soundtrack=new Audio('assets/oasis-orbit.ogg');soundtrack.loop=true;soundtrack.preload='none';
   let fadeFrame=0;
   function mix(){
     cancelAnimationFrame(fadeFrame);
@@ -16,7 +16,7 @@
     }
     fadeFrame=requestAnimationFrame(fade);
   }
-  function musicState(){music.textContent=playing?'Pause station score':'Play station score';music.setAttribute('aria-pressed',String(playing))}
+  function musicState(){music.textContent=playing?'Pause station music':'Play station music';music.setAttribute('aria-pressed',String(playing))}
   function listen(){mix();soundtrack.play().then(()=>{playing=true;musicState()}).catch(()=>{playing=false;musicState()})}
   function pause(){playing=false;soundtrack.pause();musicState()}
   let preference;

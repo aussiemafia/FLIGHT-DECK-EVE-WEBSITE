@@ -1,0 +1,35 @@
+name: Oasis development preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [oasis/theatre-upper-walk]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check station scripts
+        run: |
+          for script in academy-shell.mjs station-sky.mjs passage-cut.mjs arrival.js crew.js pilot-motion.js dome-activities.mjs oasis-dome.mjs helm.js habitat.mjs upholstery.mjs ship-game.mjs cinema.js; do node --check "$script"; done
+      - name: Check seating, lesson stations and corridor clearance
+        run: node tools/check_plaza.mjs
+      - name: Check walking soles and seated hips
+        run: node tools/check_pilot_contact.mjs
+      - name: Check the exported Blender geometry and the theatre film
+        run: |
+          python3 - <<'PY'
+          import gzip, json, pathlib, struct
+          data = gzip.decompress(pathlib.Path("assets/interior/oasis-rotunda.glb.gz").read_bytes())
+          assert data[:4] == b"glTF" and struct.unpack_from("<I", data, 8)[0] == len(data)
+          n = struct.unpack_from("<I", data, 12)[0]
+          scene = json.loads(data[20:20+n])
+          assert len(scene["meshes"][0]["primitives"]) >= 10
+          assert pathlib.Path("assets/exhibits/orbital-dawn.mp4").stat().st_size > 1000
+          print("Verified rotunda geometry and theatre media")
+          PY
+      - name: Show the walkable preview
+        run: |
+          echo '## [Open the Oasis dome](https://oasis-theatre-preview-mw.markdavidwray1972.chatgpt.site/oasis-dome.html)' >> "$GITHUB_STEP_SUMMARY"
+          echo '[Enter the screening theatre](https://oasis-theatre-preview-mw.markdavidwray1972.chatgpt.site/concourse.html#screening-theatre)' >> "$GITHUB_STEP_SUMMARY"
