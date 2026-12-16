@@ -149,13 +149,19 @@ function enterWithMusic(e){
 }
 window.addEventListener('pointerdown',enterWithMusic);window.addEventListener('keydown',enterWithMusic);
 async function open(){
-  let renderer;
-  try {
-    renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  } catch (cause) {
-    throw new Error('WebGL 2 could not initialize. Check browser hardware acceleration.',{cause});
+  let renderer, reduced=false;
+  for(const antialias of [true,false]){
+    const canvas=document.createElement('canvas');
+    try{
+      const context=canvas.getContext('webgl2',{antialias,powerPreference:'default'});
+      if(!context || context.isContextLost())continue;
+      renderer=new T.WebGLRenderer({canvas,context,antialias});
+      reduced=!antialias;
+      break;
+    }catch(error){console.warn('Rotunda renderer setup failed',error)}
   }
-  const idealRatio=()=>Math.min(devicePixelRatio,2,Math.max(1,Math.sqrt(4200000/(innerWidth*innerHeight))));
+  if(!renderer)throw Error('WebGL 2 unavailable. Try another browser or enter the concourse.');
+  const idealRatio=()=>Math.min(devicePixelRatio,reduced?1:2,Math.sqrt((reduced?1550000:3200000)/Math.max(1,innerWidth*innerHeight)));
   renderer.setPixelRatio(idealRatio());renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
   renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;
@@ -201,7 +207,18 @@ async function open(){
   function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
   window.addEventListener('resize',resize);resize();
   let last=0,t0=0,frames=0,ratio=renderer.getPixelRatio();
+  let lost=false;
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();lost=true;keys.clear();
+    status.hidden=false;status.textContent='Graphics interrupted. Waiting for recovery…';
+  });
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    if(!lost)return;
+    lost=false;last=0;renderer.shadowMap.needsUpdate=true;
+    resize();requestAnimationFrame(update);
+  });
   function update(t){
+    if(lost)return;
     const dt=Math.min((t-last)*.001,.08);last=t;
     const turn=Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'));
     observer.yaw+=turn*dt*1.48;
@@ -213,18 +230,18 @@ async function open(){
     activities.update();
     camera.position.set(observer.x,(activities.theatreSeat?1.21:activities.seated?1.16:1.68)+(activities.theatreSeat?landing(observer.x,observer.z):observer.footY),observer.z);camera.rotation.set(observer.pitch,observer.yaw,0,'YXZ');
     plants(observer.x,observer.z);
-    drawCrew(t);projectControls();projectAcademy();starfield.position.copy(camera.position);renderer.render(scene,camera);frames++;
+    drawCrew(t);projectControls();projectAcademy();starfield.position.copy(camera.position);renderer.render(scene,camera);if(lost)return;status.hidden=true;frames++;
     if(!t0){t0=t;frames=0}
     if(t-t0>2000&&frames>=4){
       const fps=1000*frames/(t-t0);
       document.querySelector('#measure').textContent=Math.round(fps)+' FPS';
-      const floor=Math.min(devicePixelRatio,1);
+      const floor=Math.min(idealRatio(),1);
       if(fps<25&&ratio>floor){ratio=Math.max(floor,ratio*.83);renderer.setPixelRatio(ratio)}
       else if(fps>48&&ratio<idealRatio()){ratio=Math.min(idealRatio(),ratio*1.04);renderer.setPixelRatio(ratio)}
       frames=0;t0=t;
     }
     requestAnimationFrame(update);
   }
-  status.hidden=true;requestAnimationFrame(update);
+  requestAnimationFrame(update);
 }
 open().catch(e=>{console.error(e);status.hidden=false;status.textContent='The rotunda could not start: '+(e?.message||String(e));});
